@@ -1,6 +1,6 @@
 /* Rooms without a game server. The host's browser runs the match and friends connect
    straight to it. The free PeerJS service only introduces the browsers to each other. */
-import { Peer } from 'peerjs'; import { Room } from '../shared/room.js';
+import { Peer } from 'peerjs'; import { Room } from '../shared/room.js'; import { Ops } from '../campaign/ops.js';
 const LET = 'ABCDEFGHJKLMNPQRSTUVWXYZ', id = c => 'cinder-ridge-' + c, MAXQ = 400000;
 const opts = () => Object.assign({ debug: 0 }, window.CR_PEER);
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), n => LET[n % LET.length]).join('');
@@ -17,7 +17,7 @@ export class PeerHost {
     p.on('error', e => { if (this.room || this.done) return; p.destroy(); if (e.type === 'unavailable-id' && tries) this.open(tries - 1); else this.cb.err('The room could not be opened. Check your internet connection and try again.'); });
   }
   begin(code) {
-    this.code = code; this.room = new Room(code, this.hello.o, (to, m) => {
+    this.code = code; this.room = new (this.hello.o.story !== undefined ? Ops : Room)(code, this.hello.o, (to, m) => {
       if (to === this.id || this.id === undefined) { this.q.push(m); return; } const l = this.links.get(to); if (!l) return;
       const d = l.c.dataChannel; if (!d || d.readyState !== 'open') return; if (d.bufferedAmount > MAXQ) return l.drop(); l.c.send(JSON.stringify(m));
     });

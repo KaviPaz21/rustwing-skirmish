@@ -1,11 +1,20 @@
-# Cinder Ridge
+# Operation Iron Veil
 
-A first-person tactical shooter that runs in the browser. Play it at
+A first-person stealth campaign in 15 missions that runs in the browser, with the Cinder Ridge maps for playing with friends. Play it at
 https://kavipaz21.github.io/rustwing-skirmish/
 
 It is an original game. The control layout and the pace come from classic tactical shooters of around 2000, and it uses no names, maps, characters or files from any of them.
 
-## What is in it
+## The campaign
+
+- Fifteen missions in five chapters, each with its own place, briefing, opening and closing scene, objectives, side goals and intelligence files
+- Guards that patrol, look, listen, search, call for help and run for the alarm; cameras; bodies that get found; clerks and scientists who must not be hurt
+- Three difficulty levels, checkpoints, up to three stars for each mission, and an intelligence database that fills up as you find files
+- Progress is saved in the browser you play in
+
+The story, people, places and technology are invented. It is a work of fiction.
+
+## Playing with friends
 
 - Three maps, each with its own mission: Ridge Outpost, Saltpan Depot and Pinewatch
 - Missions alone or together, free for all, and two teams, with computer soldiers in all of them
@@ -24,6 +33,8 @@ The first choice is the key layout of Call of Duty: Warzone on a PC: W A S D, ri
 
 Then open http://localhost:8080. `npm test` plays computer soldiers against each other on every map and checks that each mission can be finished.
 
+`node tools/campaign-check.mjs` checks that every place in every mission can be reached, and `node tools/campaign-play.mjs ghost 1` plays the whole campaign without a screen.
+
 ## Update the live site
 
 Build with `npm run build`, then put everything in `public/` on the `gh-pages` branch.
@@ -31,6 +42,7 @@ Build with `npm run build`, then put everything in `public/` on the `gh-pages` b
 ## Where things are
 
 - `src/shared` is the match itself: maps, movement, weapons, computer soldiers and rules. The host and every player run the same code.
+- `src/campaign` is the campaign: `story.js` has the text, goals and conversations, `levels.js` the 15 places, `kit.js` the building blocks, `ops.js` the mission rules and `campaign.js` the menus and scenes.
 - `src/client` is the picture, sound, menus and connections.
 - `tools` holds the build and the scripts that prepared the models, textures and sounds. The scripts need the original downloads, which are not kept here.
 
@@ -40,6 +52,8 @@ Build with `npm run build`, then put everything in `public/` on the `gh-pages` b
 - Soldier movement: Universal Animation Library by Quaternius, CC0
 - Trees, rocks, props, pistol, sniper rifle, knife, grenade, textures and skies: Poly Haven, CC0
 - The other weapons, off-road vehicle and sounds: OpenGameArt contributors, CC0
+- Voices: made with the Kokoro speech model, Apache 2.0
+- Campaign music, room sounds, level scenery and vehicles: made for this game
 - three.js, PeerJS and meshoptimizer (MIT), n8ao (CC0), Barlow (SIL Open Font License)
 
 The full texts are in `public/licences.txt`. The first version of this repository was a 2D game; it is still in the git history and on the `2d-version` branch.

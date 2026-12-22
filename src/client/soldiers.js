@@ -1,14 +1,14 @@
 // The other people on the field: walking, crouching, aiming and falling, blended from recorded motion with the arms fitted to the weapon they hold.
-import * as THREE from 'three'; import { clone } from 'three/addons/utils/SkeletonUtils.js'; import { model } from './assets.js'; import { gun, FIT } from './guns.js'; import { dim } from './scene.js'; import { bones, reach, turnWorld, curl, HR, HRS, HL, HLP } from './body.js'; import { WKEYS } from '../shared/player.js';
+import * as THREE from 'three'; import { clone } from 'three/addons/utils/SkeletonUtils.js'; import { model } from './assets.js'; import { gun, FIT } from './guns.js'; import { dim, lampOn } from './scene.js'; import { bones, reach, turnWorld, curl, HR, HRS, HL, HLP } from './body.js'; import { WKEYS } from '../shared/player.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, UP = new V(0, 1, 0), LOOP = ['idle', 'walk', 'jog', 'sprint', 'crouch', 'crouchwalk', 'air', 'kneel']; const SPINE = [['Spine', .3], ['Spine1', .35], ['Spine2', .35]], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Soldier {
-  static async make(kind, env) { const [g, an] = await Promise.all([model(kind), model('anims')]); return new Soldier(g, an, env); }
-  constructor(g, an, env) {
-    this.env = env; this.cast = true; this.root = new THREE.Group(); this.body = clone(g.scene); this.root.add(this.body); this.dims = []; this.body.traverse(m => { if (m.isMesh) { m.material = dim(m.material.clone(), 1); m.material.envMap = env; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.dims.push(m.material); } });
+  static async make(kind, env, tint) { const [g, an] = await Promise.all([model(kind), model('anims')]); return new Soldier(g, an, env, tint); }
+  constructor(g, an, env, tint) {
+    this.env = env; this.cast = true; this.root = new THREE.Group(); this.body = clone(g.scene); this.root.add(this.body); this.dims = []; this.body.traverse(m => { if (m.isMesh) { m.material = dim(m.material.clone(), 1); m.material.envMap = env; if (tint && !/head|hair|face|eye/i.test(m.material.name)) m.material.color.set(tint); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.dims.push(m.material); } });
     this.B = bones(this.body); this.mix = new THREE.AnimationMixer(this.body); this.act = {}; for (const c of an.animations) { const a = this.act[c.name] = this.mix.clipAction(c); if (LOOP.includes(c.name)) { a.play(); a.setEffectiveWeight(c.name === 'idle' ? 1 : 0); a.time = Math.random() * c.duration; } else { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } }
     this.w = { idle: 1 }; this.legs = 0; this.guns = {}; this.wep = null; this.kick = 0; this.low = 1; this.dead = 0; this.x = this.y = this.z = 0; this.rl = 0; this.hold = new THREE.Group(); this.root.add(this.hold); this.hit = 0; this.cr = 0; curl(this.B, 'R', 0); curl(this.B, 'L', 0);
   }
-  async weapon(k) { if (this.wep === k) return; this.wep = k; const g = this.guns[k] ??= await gun(k, this.env, true); if (this.wep !== k) return; this.hold.clear(); this.hold.add(g); this.gun = g; g.traverse(m => { if (m.isMesh) m.castShadow = this.cast; }); }
+  async weapon(k) { if (this.wep === k) return; this.wep = k; if (!k) { this.hold.clear(); this.gun = null; return; } const g = this.guns[k] ??= await gun(k, this.env, true); if (this.wep !== k) return; this.hold.clear(); this.hold.add(g); this.gun = g; g.traverse(m => { if (m.isMesh) m.castShadow = this.cast; }); }
   // bodies far from you do not need a live shadow
   shade(v) { if (v === this.cast) return; this.cast = v; this.root.traverse(m => { if (m.isMesh) m.castShadow = v; }); }
   die(dx, dz) { this.dead = 1e-3; for (const k of LOOP) this.act[k].stop(); const a = this.act.death; a.reset().setEffectiveWeight(1).play(); a.timeScale = 1.25; this.low = 1; if (this.gun) { this.drop = { v: new V(dx * .1, 1.2, dz * .1), t: 0 }; } }
@@ -22,10 +22,10 @@ export class Soldier {
     this.pose(s, dt);
   }
   pose(s, dt) {
-    const B = this.B, g = this.gun; this.kick *= Math.pow(.0005, dt); this.hit *= Math.pow(.002, dt); const low = s.use ? 1 : s.spr ? .8 : s.calm || s.blind ? 1 : 0; this.low += (low - this.low) * Math.min(1, dt * 7); const L = this.low, yaw = s.yaw, right = new V(Math.cos(yaw), 0, -Math.sin(yaw)), q = new Q();
+    const B = this.B, g = this.gun; this.kick *= Math.pow(.0005, dt); this.hit *= Math.pow(.002, dt); if (!g) s.calm = 1; const low = s.use ? 1 : s.spr ? .8 : s.calm || s.blind ? 1 : 0; this.low += (low - this.low) * Math.min(1, dt * 7); const L = this.low, yaw = s.yaw, right = new V(Math.cos(yaw), 0, -Math.sin(yaw)), q = new Q();
     // body follows the aim: undo the hips' turn, bend with the pitch, lean
     const tw = -this.legs - .32 * (1 - L), q2 = new Q(), side = new V(Math.sin(yaw), 0, Math.cos(yaw)); for (const [b, k] of SPINE) { q.setFromAxisAngle(right, s.pitch * .22 * (1 - L * .7) + (this.hit > .02 ? this.hit * .12 : 0)); if (s.lean) q.premultiply(q2.setFromAxisAngle(side, -s.lean * .12)); q.multiply(q2.setFromAxisAngle(UP, tw * k)); turnWorld(B[b], q); }
-    q.setFromAxisAngle(UP, .32 * (1 - L)); turnWorld(B.Neck, q); q.setFromAxisAngle(right, s.pitch * .3 + 1.15 * (this.pr || 0) - (s.blind ? .5 : 0)); turnWorld(B.Head, q); if (!g || s.lad) { if (g) this.hold.visible = false; return; } this.hold.visible = true;
+    q.setFromAxisAngle(UP, .32 * (1 - L)); turnWorld(B.Neck, q); q.setFromAxisAngle(right, s.pitch * .3 + 1.15 * (this.pr || 0) - (s.blind ? .5 : 0)); turnWorld(B.Head, q); if (!g && !s.lad && !s.cr) { for (const [b, k] of [['R_UpperArm', 1], ['L_UpperArm', -1]]) { q.setFromAxisAngle(side, -.24 * k); turnWorld(B[b], q); } } if (!g || s.lad) { if (g) this.hold.visible = false; return; } this.hold.visible = true;
     const F = g.userData.fit, C = new V().setFromMatrixPosition(B.Neck.matrixWorld), aq = new Q().setFromEuler(new THREE.Euler(s.pitch, yaw, 0, 'YXZ')), pistol = F.two, one = F.one; if (L > .01) aq.multiply(new Q().setFromEuler(new THREE.Euler(-.62 * L, (one || pistol ? .15 : .62) * L, .1 * L, 'YXZ')));
     const p = pistol ? new V(.05, -.08, -.5) : one ? new V(.22, -.28, -.32) : F.slim ? new V(.125, -.14, -.2) : new V(.12, -.15, -.3); const lowP = pistol ? new V(.1, -.36, -.27) : one ? new V(.24, -.45, -.12) : new V(.17, -.3, -.24); p.lerp(lowP, L); p.z += this.kick * .05; if (this.pr) p.y += .16 * this.pr; const yq = new Q().setFromEuler(new THREE.Euler(s.pitch * (1 - L), yaw, 0, 'YXZ')); p.applyQuaternion(yq).add(C);
     // the gun lives under the soldier, so take the soldier's own turn out again
@@ -34,6 +34,7 @@ export class Soldier {
     if (g.userData.fore) { let lt; if (this.rl > 0) this.rl -= dt; const m = Math.max(0, Math.min(1, this.rl)), wob = this.rl > 0 ? Math.sin(this.rl * 5) * .5 + .5 : 0; if (pistol) lt = new V(-.035, -.045, .07); else lt = g.userData.fore.clone().add(new V(-.045, -.052, .075)); if (this.rl > 0) lt.lerp(new V(-.06, -.24, .08), wob); lt.applyQuaternion(aq).add(p); reach(B.L_UpperArm, B.L_Forearm, B.L_Hand, lt, new V().copy(right).multiplyScalar(-.45).addScaledVector(UP, -1), aq.clone().multiply(pistol ? HLP : HL)); curl(B, 'L', pistol ? .8 : .62); }
   }
   muzzle(out) { if (!this.gun || !this.root.parent) return out.set(this.root.position.x, this.root.position.y + 1.4, this.root.position.z); this.hold.updateWorldMatrix(true, true); return this.gun.localToWorld(out.copy(this.gun.userData.muzzle)); }
+  lamp(a) { for (const m of this.dims) lampOn(m, a); this.gun?.traverse(m => { if (m.isMesh) lampOn(m.material, a); }); }
   setDim(v) { for (const m of this.dims) if (m.userData.dim) m.userData.dim.value = v; }
   dispose() { this.mix.stopAllAction(); this.mix.uncacheRoot(this.body); this.root.removeFromParent(); this.body.traverse(m => { if (m.isMesh) { m.material.dispose(); m.skeleton?.dispose(); } }); }
 }

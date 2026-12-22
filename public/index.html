@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cinder Ridge</title>
-<meta name="description" content="A first-person tactical shooter that runs in your browser. Play missions alone, or open a room and give friends the code.">
-<meta property="og:title" content="Cinder Ridge">
-<meta property="og:description" content="A first-person tactical shooter in your browser. Alone, or with friends by room code.">
-<meta property="og:image" content="img/ridge.webp">
+<title>Operation Iron Veil</title>
+<meta name="description" content="A stealth campaign of fifteen missions that runs in your browser, free. Or open a room and play with friends.">
+<meta property="og:title" content="Operation Iron Veil">
+<meta property="og:description" content="A stealth campaign of fifteen missions in your browser. Or play with friends by room code.">
+<meta property="og:image" content="img/home.webp">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -46,11 +46,36 @@
 <section id="mapc" hidden aria-label="Map computer"><header><h2>Map computer</h2><p></p></header><canvas width="1024" height="1024"></canvas><footer></footer></section>
 <section id="board" hidden aria-label="Scores"></section>
 
-<main id="menu">
+<div id="nv" hidden></div>
+<div id="spot" hidden><p>Marking</p><span class="bar"><i></i></span></div>
+<div id="saved" hidden>Checkpoint saved</div>
+<div id="radio" class="sub" hidden aria-live="polite"></div>
+<section id="news" hidden aria-label="News"><canvas width="1280" height="720"></canvas></section>
+<section id="cine" hidden><i></i><div class="card"></div><div class="sub" aria-live="polite"></div><i></i><p class="tip">Space: next line. Enter: skip.</p></section>
+<section id="panel" hidden><div class="box"></div></section>
+
+<main id="home" hidden>
+  <div class="bg"></div>
+  <div class="col">
+    <h1>Operation <br>Iron Veil</h1>
+    <p class="sofar"></p>
+    <nav><button data-go="continue">Continue</button><button data-go="new">New game</button><button data-go="missions">Mission selection</button><button data-go="intel">Intelligence database</button><button data-go="multi">Play with friends</button><button data-open="settings">Settings</button><button data-open="credits">Credits</button><button data-go="exit">Exit game</button></nav>
+  </div>
+</main>
+<section id="missions" class="full" hidden><header><h2>Mission selection</h2><p class="sum"></p><button data-go="home">Main menu</button></header><div class="split"><div id="mlist"></div><div id="mdetail"></div></div></section>
+<section id="intel" class="full" hidden><header><h2>Intelligence database</h2><p class="sum"></p><button data-go="home">Main menu</button></header><div class="split"><div id="ilist"></div><article id="iread"></article></div></section>
+<section id="cb" hidden><div class="col"><p class="k"></p><h2></h2><p class="env"></p><p class="lead"></p><div class="lists"><div><h3>Objectives</h3><ol class="pri"></ol></div><div><h3>Also worth finding</h3><ul class="sec"></ul></div></div><span class="bar"><i></i></span><div class="go"><button class="main" type="button">Loading</button><button data-go="home" type="button">Main menu</button></div><details><summary>Controls</summary><div class="keys"></div></details></div></section>
+<section id="debrief" hidden><div class="col"><p class="k"></p><h2></h2><p class="lead"></p><dl></dl><div class="got"></div><div class="acts"></div></div></section>
+<section id="finale" hidden></section>
+<section id="bye" hidden><h2>Your progress is saved</h2><p>You can close this tab now.</p><button data-go="home">Back to the main menu</button></section>
+<dialog id="ask"><h2></h2><p></p><div class="go"><button class="main"></button><button class="no">Keep my progress</button></div></dialog>
+
+<main id="menu" hidden>
   <div id="shot"></div>
   <div class="col">
+    <button type="button" class="backhome" data-go="home">Back to the campaign</button>
     <h1>Cinder <br>Ridge</h1>
-    <p class="lead">Slip in with binoculars and a map, or go in loud. Alone, or with friends in one room.</p>
+    <p class="lead">Open places for one player or a whole room of friends.</p>
     <form id="play">
       <fieldset class="maps"><legend>Place</legend><div id="maps"></div></fieldset>
       <fieldset><legend>Match</legend><div class="seg" id="mode"></div><p class="hint" id="modehint"></p></fieldset>
@@ -71,7 +96,7 @@
 
 <section id="wait" hidden><div><h2></h2><p>Loading the map</p><span class="bar"><i></i></span><button data-act="menu">Back to menu</button></div></section>
 <section id="brief" hidden><div class="col"><h2></h2><p class="lead"></p><ol></ol><div id="invite" hidden><p>Give your friends this code, or send them the link.</p><div><strong></strong><button data-act="copy">Copy link</button></div></div><button class="main" data-act="deploy">Start</button><div class="keys"></div></div></section>
-<section id="pause" hidden><div class="col"><h2>Paused</h2><p class="lead"></p><button class="main" data-act="resume">Back to the game</button><button data-act="copy" class="only-room">Copy room link</button><button data-act="team" class="only-team">Change team</button><button data-open="kitbox">Weapons</button><button data-open="controls">Controls</button><button data-open="settings">Settings</button><button data-act="menu">Leave the match</button></div></section>
+<section id="pause" hidden><div class="col"><h2>Paused</h2><p class="lead"></p><button class="main" data-act="resume">Back to the game</button><button data-act="retry" class="only-story">Back to the last checkpoint</button><button data-act="restart" class="only-story">Restart the mission</button><button data-act="copy" class="only-room">Copy room link</button><button data-act="team" class="only-team">Change team</button><button data-open="kitbox">Weapons</button><button data-open="controls">Controls</button><button data-open="settings">Settings</button><button data-act="menu">Leave the match</button></div></section>
 <section id="end" hidden><div class="col"><h2></h2><p class="lead"></p><dl></dl><button class="main" data-act="again">Play again</button><button data-act="menu">Back to menu</button></div></section>
 <dialog id="controls"><h2>Controls</h2><div class="seg" id="preset"></div><p class="hint" id="presethint"></p><table></table><button data-act="close">Done</button></dialog>
 <dialog id="settings"><h2>Settings</h2><div id="opts"></div><button data-act="close">Done</button></dialog>

@@ -12,6 +12,8 @@ export class World {
     this.map = map; this.S = map.size; const n = this.n = map.size + 1, o = map.size / 2; this.o = o;
     this.h = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) this.h[j * n + i] = map.height(i - o, j - o);
     this.cols = []; this.grid = new Map(); this.stamp = 0; for (const b of map.brushes) if (!b.nocol) this.addBox(b); this.ladders = map.ladders;
+    // doors are walls that can be switched off; panes of glass stop bodies and bullets but not eyes
+    this.doors = (map.doors || []).map(d => this.addBox({ x: d.x, y: d.y + d.h / 2, z: d.z, hx: d.axis === 'x' ? d.w / 2 : .09, hy: d.h / 2, hz: d.axis === 'x' ? .09 : d.w / 2, surf: 'metal' }));
   }
   addBox(b) {
     const c = { x: b.x, y: b.y, z: b.z, hx: b.hx, hy: b.hy, hz: b.hz, c: Math.cos(b.yaw || 0), s: Math.sin(b.yaw || 0), m: b.surf || 'concrete', ramp: b.ramp || 0, pass: !!b.pass, prop: b.prop ?? -1, off: false, k: 0 };

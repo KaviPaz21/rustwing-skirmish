@@ -1,5 +1,5 @@
 // The ground: four scanned surfaces blended by slope, roads and noise, with far hills around the playable part and baked sun shadows for the distance.
-import * as THREE from 'three'; import { tex } from './assets.js'; import { fbm, noise, smooth } from '../shared/world.js';
+import * as THREE from 'three'; import { tex } from './assets.js'; import { fbm, noise, smooth } from '../shared/world.js'; import { litBy } from './light.js';
 export const NEAR = 40; // metres where live shadows hand over to baked ones
 export const common = { uTime: { value: 0 }, uEye: { value: new THREE.Vector3() } };
 
@@ -31,7 +31,7 @@ gN=vec3(0.,0.,1.);if(dist<55.){vec3 nn=vec3(0.);if(w.x>.02)nn+=texture2D(n0,u*.4
       .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(gN.x,0.,-gN.y,0.)).xyz*(1.05-far*.6));')
       .replace('#include <lights_fragment_maps>', SKYLIT)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=mix(1.,vS,smoothstep(' + (NEAR - 9).toFixed(1) + ',' + (NEAR - 1).toFixed(1) + ',dist));reflectedLight.indirectDiffuse*=.62+.38*vS;reflectedLight.directSpecular*=.35;reflectedLight.indirectSpecular*=.4;'); };
-  const mk = (g, cast) => { g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = cast; m.renderOrder = 2; m.matrixAutoUpdate = false; grp.add(m); };
+  mat.polygonOffset = true, mat.polygonOffsetFactor = 1.5, mat.polygonOffsetUnits = 3, litBy(mat); const mk = (g, cast) => { g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = cast; m.renderOrder = 2; m.matrixAutoUpdate = false; grp.add(m); };
   const C = 40, nrm = (x, z, e = 1) => { const a = world.terrain(x - e, z) - world.terrain(x + e, z), b = world.terrain(x, z - e) - world.terrain(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; };
   for (let cj = 0; cj < n - 1; cj += C) for (let ci = 0; ci < n - 1; ci += C) { const m = C + 1, P = new Float32Array(m * m * 3), N = new Float32Array(m * m * 3), A = new Float32Array(m * m * 4), S = new Float32Array(m * m), I = new Uint16Array(C * C * 6); let q = 0; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = (cj + j) * n + ci + i, v = j * m + i, x = ci + i - o, z = cj + j - o; P.set([x, world.h[k], z], v * 3); N.set(nrm(x, z), v * 3); A.set(W.subarray(k * 4, k * 4 + 4), v * 4); S[v] = sh[k]; if (i < C && j < C) { I.set([v, v + m, v + 1, v + 1, v + m, v + m + 1], q); q += 6; } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aW', new THREE.BufferAttribute(A, 4)); g.setAttribute('aS', new THREE.BufferAttribute(S, 1)); g.setIndex(new THREE.BufferAttribute(I, 1)); mk(g, true); }
   // hills outside: rings that get coarser with distance and tuck under the edge
