@@ -15,6 +15,8 @@ gl_FragColor.rgb+=(fract(sin(dot(u*vec2(917.,613.)+time,vec2(12.9898,78.233)))*4
 export const turnRate = s => s * .0066 * Math.PI / 180;
 export const adsRate = (f, hip) => Math.atan(1.33 * Math.tan(f * Math.PI / 360)) / Math.atan(1.33 * Math.tan(hip * Math.PI / 360));
 
+// the picture gets its colour and contrast in the tone curve itself, so it costs next to nothing
+{ const C = THREE.ShaderChunk, k = 'tonemapping_pars_fragment', i = C[k].indexOf('vec3 ACESFilmicToneMapping'), j = C[k].indexOf('return saturate( color );', i); if (i > 0 && j > 0) C[k] = C[k].slice(0, j) + 'color = saturate( color ); float lum = dot( color, vec3( .2126, .7152, .0722 ) ); color = max( vec3( 0. ), mix( vec3( lum ), color, 1.16 ) ); color = mix( color, color * color * ( 3. - 2. * color ), .22 ) * 1.1 + color * ( 1. - color ) * .1;\n\t' + C[k].slice(j); }
 export class Game {
   constructor(canvas, ui, cfg) {
     this.ui = ui; this.cfg = cfg; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.info.autoReset = false; setAniso(Math.min(8, r.capabilities.getMaxAnisotropy())); this.cam = new THREE.PerspectiveCamera(cfg.fov, 1, .06, 1500); this.scale = 1; this.ft = 16; this.on = false; this.keys = new Set(); this.state = 'idle'; addEventListener('resize', () => this.size()); this.soldiers = new Map(); this.token = 0; this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
