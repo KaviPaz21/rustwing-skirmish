@@ -7,9 +7,9 @@ const { TICK, DT, B, WEAPONS, THROWS, PF, HR, HO, NAV, clamp, wrap } = RW;
 
 const BOT_NAMES = ['Sprocket', 'Rivet', 'Bramble', 'Kestrel', 'Tinder', 'Gizzard', 'Mothwing', 'Clank', 'Pepper', 'Soot', 'Dabble', 'Fennick', 'Quill', 'Juniper', 'Wick', 'Thimble'];
 const SKILL = [
-  { err: .20, turn: .07, react: 42, nade: .002, lead: .3 },
-  { err: .10, turn: .13, react: 24, nade: .005, lead: .7 },
-  { err: .045, turn: .22, react: 12, nade: .009, lead: 1 },
+  { err: .26, turn: .035, react: 70, nade: .001, lead: .2, burst: .35 },
+  { err: .15, turn: .06, react: 44, nade: .002, lead: .6, burst: .55 },
+  { err: .07, turn: .12, react: 22, nade: .005, lead: 1, burst: .85 },
 ];
 const RESPAWN = { hp: 15, ar: 22, w: 14, nade: 18, mine: 22, flask: 22, fuel: 30, rage: 45 };
 const FIND = [1, 2, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 1, 9]; // weapon crates, commoner guns listed twice
@@ -20,7 +20,7 @@ class Room {
   // send(playerId, message) delivers one message; it must not throw
   constructor(code, opt, send) {
     this.code = code; this.send = send; this.players = new Map(); this.nextId = 1; this.host = 0;
-    this.opt = { map: 'quarry', mode: 'ffa', bots: 5, skill: 1, mins: 5, goal: 25, ff: 0, open: 0 };
+    this.opt = { map: 'quarry', mode: 'ffa', bots: 4, skill: 0, mins: 5, goal: 25, ff: 0, open: 0 };
     this.setOpt(opt || {});
     this.phase = 'lobby'; this.tick = 0; this.ev = []; this.seq = 1; this.clock = 0; this.score = [0, 0];
     this.clear();
@@ -123,7 +123,7 @@ class Room {
       if (v > bs) { bs = v; best = s; }
     }
     const keep = p.prev; RW.resetPilot(p, best[0], best[1]); p.prev = keep;
-    p.hp = 100; p.ar = 0; p.alive = true; p.burn = 0; p.rage = 0; p.safe = 100; p.hist = []; p.streak = 0; p.by = 0;
+    p.hp = 100; p.ar = 0; p.alive = true; p.burn = 0; p.rage = 0; p.safe = 150; p.hist = []; p.streak = 0; p.by = 0;
     if (p.ai) { p.ai.path = null; p.ai.next = 0; p.ai.tgt = 0; }
     this.ev.push(['r', p.id, r1(p.x), r1(p.y)]);
   }
@@ -141,7 +141,7 @@ class Room {
     if (v.hp <= 0) this.kill(v, by, how, head);
   }
   kill(v, by, how, head) {
-    v.alive = false; v.hp = 0; v.d++; v.wait = 3 * TICK; v.burn = 0;
+    v.alive = false; v.hp = 0; v.d++; v.wait = 4 * TICK; v.burn = 0;
     if ((by === v.id || !by) && v.by && this.tick - v.byT < 6 * TICK) by = v.by; // knocked into the drop still counts
     const a = this.players.get(by); let streak = 0;
     if (a && a !== v) { if (this.enemy(a, v)) { a.k++; a.streak++; a.best = Math.max(a.best, a.streak); streak = a.streak; if (this.opt.mode === 'team') this.score[a.team]++; } else a.k--; }
@@ -165,7 +165,7 @@ class Room {
       const dx = p.x - x, dy = p.y - y, d = Math.max(0, Math.hypot(dx, dy) - 18);
       if (d > rad || !RW.sees(this.map, x, y - 3, p.x, p.y - 8) && !RW.sees(this.map, x, y - 3, p.x, p.y + 12)) continue;
       const f = 1 - d / rad * .8, l = Math.hypot(dx, dy) || 1;
-      if (!p.safe) { p.vx += dx / l * f * 620; p.vy += dy / l * f * 520 - 160 * f; }
+      if (!p.safe) { p.vx += dx / l * f * 430; p.vy += dy / l * f * 360 - 110 * f; }
       this.hurt(p, dmg * f, by, how, 0);
       if (this.phase !== 'play') return;
     }
@@ -239,7 +239,7 @@ class Room {
       if (p.safe > 0) p.safe--; if (p.rage > 0) p.rage--;
       if (p.burn > 0) { p.burn--; if (p.burn % 15 === 0) this.hurt(p, 3, p.burnBy, 6, 0); }
       p.hist.push([p.x, p.y]); if (p.hist.length > 24) p.hist.shift();
-      if (p.alive) for (const z of this.map.hazards) if (p.x > z.x && p.x < z.x + z.w && p.y + 24 > z.y) { p.safe = 0; if (z.t === 'void') { p.ar = 0; this.hurt(p, 9999, p.id, 'fall', 0); } else { p.vy = -520; this.hurt(p, 60, p.id, 'melt', 0); } }
+      if (p.alive) for (const z of this.map.hazards) if (p.x > z.x && p.x < z.x + z.w && p.y + 24 > z.y) { p.safe = 0; if (z.t === 'void') { p.ar = 0; this.hurt(p, 9999, p.id, 'fall', 0); } else { p.vy = -420; this.hurt(p, 60, p.id, 'melt', 0); } }
       if (this.phase !== 'play') return;
     }
     this.stepBullets(); if (this.phase !== 'play') return;
@@ -285,7 +285,7 @@ class Room {
     const keep = [];
     for (const n of this.nades) {
       if (!n.stuck) {
-        n.vy += 1250 * DT; const x2 = n.x + n.vx * DT, y2 = n.y + n.vy * DT; let h = RW.ray(this.map, n.x, n.y, x2, y2);
+        n.vy += 900 * DT; const x2 = n.x + n.vx * DT, y2 = n.y + n.vy * DT; let h = RW.ray(this.map, n.x, n.y, x2, y2);
         if (!h && n.vy > 0) for (const p of this.map.plats) if (x2 > p[0] && x2 < p[1] && n.y <= p[2] && y2 > p[2]) h = { x: x2, y: p[2], nx: 0, ny: -1 };
         if (h) {
           n.x = h.x + h.nx * 5; n.y = h.y + h.ny * 5;
@@ -361,7 +361,7 @@ class Room {
       ai.next = this.tick + 10 + (p.id % 5);
       let best = null, bd = 1e9;
       for (const v of this.players.values()) if (v.alive && this.enemy(p, v)) {
-        const d = Math.hypot(v.x - p.x, v.y - p.y), s = d < 1050 && RW.sees(m, p.x, p.y - 8, v.x, v.y - 8), k = d + (s ? 0 : 900) + (v.id === ai.tgt ? -120 : 0); if (k < bd) { bd = k; best = v; ai.los = s; }
+        const d = Math.hypot(v.x - p.x, v.y - p.y), s = d < 820 && RW.sees(m, p.x, p.y - 8, v.x, v.y - 8), k = d + (s ? 0 : 900) + (v.id === ai.tgt ? -120 : 0); if (k < bd) { bd = k; best = v; ai.los = s; }
       }
       if (best && best.id !== ai.tgt) { ai.tgt = best.id; ai.seen = 0; }
       if (!best) ai.los = false;
@@ -378,7 +378,7 @@ class Room {
       let want = Math.atan2(dy + t.vy * fly - (gun.bounce ? d * .12 : 0), dx + t.vx * fly) + ai.err; if (gun.boom && !t.og) want += .02;
       const df = wrap(want - p.aim); p.aim = wrap(p.aim + clamp(df, -sk.turn, sk.turn));
       const reach = gun.flame ? 260 : gun.pel > 1 ? 420 : gun.beam || 1050; fight = d < reach + 80;
-      if (this.tick - ai.seen > sk.react && Math.abs(df) < .16 && d < reach && !(gun.boom && d < 170)) b |= B.FIRE;
+      if ((this.tick + p.id * 41) % 120 < 120 * sk.burst && this.tick - ai.seen > sk.react && Math.abs(df) < .16 && d < reach && !(gun.boom && d < 170)) b |= B.FIRE;
       if (d < 70 && !p.mcd) b |= B.MELEE;
       if (d > 190 && d < 620 && Math.random() < sk.nade && p.t0 + p.t2 > 0) { if (p.tt === 1) b |= B.NEXT; else { p.aim = wrap(Math.atan2(dy - d * .28, dx)); b |= B.THROW; } }
       if (p.s1 >= 0) { const o = WEAPONS[p['s' + (p.cur ^ 1)]], far = d > 480; if ((gun.pel > 1 || gun.flame) === far && (o.pel > 1 || o.flame) !== far && Math.random() < .03) b |= B.SWAP; }
@@ -397,13 +397,13 @@ class Room {
     if (w && !(fight && ai.keep)) {
       const dx = w[0] - p.x, dy = w[1] - p.y;
       if (dx > 9) b |= B.R; else if (dx < -9) b |= B.L;
-      if (dy < -16 && !(ai.rest && p.og) && (p.vy > -300 || dy < -80)) b |= B.UP;
-      if (!p.og && p.vy > 170 && dy < 50) b |= B.UP;
+      if (dy < -16 && !(ai.rest && p.og) && (p.vy > -200 || dy < -80)) b |= B.UP;
+      if (!p.og && p.vy > 120 && dy < 50) b |= B.UP;
       if (dy > 26 && p.og) b |= B.DOWN;
       if (ai.stuck > 4) b |= Math.random() < .5 ? B.UP : B.DOWN;
     } else if (fight) {
       b |= ai.str > 0 ? B.R : B.L;
-      if (!ai.rest && ((this.tick + p.id * 37) % 150 < 55 || (!p.og && p.vy > 200))) b |= B.UP;
+      if (!ai.rest && ((this.tick + p.id * 37) % 150 < 55 || (!p.og && p.vy > 140))) b |= B.UP;
       const ex = p.x + ai.str * 90; if (RW.floorAt(m, clamp(ex, 30, m.W - 30), p.y, 500) === null) ai.str = -ai.str;
       if (this.opt.skill && Math.random() < .004 * this.opt.skill) b |= B.DASH;
     }

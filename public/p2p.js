@@ -24,8 +24,8 @@ class PeerHost {
     });
     this.id = this.room.add(this.hello.name, this.hello.ch).id; this.cb.hi({ id: this.id, code }); this.room.roster(); this.flush(); this.last = performance.now(); this.acc = 0;
     this.beat = setInterval(() => this.check(), 3000);
-    // a hidden tab stops drawing, so a worker keeps the match going for everyone else
-    const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' })); this.clock = new Worker(u); this.clock.onmessage = () => { if (document.hidden) { this.pump(); } }; URL.revokeObjectURL(u);
+    // a hidden or covered tab stops drawing, so a worker keeps the match going for everyone else
+    const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' })); this.clock = new Worker(u); this.clock.onmessage = () => { if (performance.now() - this.last > (document.hidden ? 0 : 60)) this.pump(); }; URL.revokeObjectURL(u);
   }
   guest(c) {
     let pid = 0, count = 0, since = performance.now(); const late = setTimeout(() => { if (!pid) c.close(); }, 10000);
