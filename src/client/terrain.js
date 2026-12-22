@@ -9,6 +9,7 @@ export const SKYGLSL = 'uniform vec3 uA,uX,uY,uZ;', SKYLIT = '{vec3 wn=inverseTr
 
 export async function buildTerrain(world, sun, env, sky) {
   const map = world.map, n = world.n, o = world.o, W = new Float32Array(n * n * 4), sh = new Float32Array(n * n); const grp = new THREE.Group(); const [d0, d1, d2, d3, n0, n1, n2, n3] = await Promise.all([...map.ground.map(g => tex(g + '_diff', true)), ...map.ground.map(g => tex(g + '_nor_gl'))]);
+  if (d0.anisotropy < 4) for (const t of [n0, n1, n2, n3]) t.anisotropy = 1; // fine filtering here is the dearest thing on built-in graphics
   const crown = new Map(), cs = 8; for (const t of map.treeList) { const k = Math.floor(t.x / cs) * 1000 + Math.floor(t.z / cs); (crown.get(k) || crown.set(k, []).get(k)).push(t); }
   const shade = (x, y, z) => { if (world.ray(x, y + .3, z, sun.x, sun.y, sun.z, 90, false)) return 0; let s = 1; if (crown.size) { const L = Math.hypot(sun.x, sun.z) / sun.y; for (let h = 4; h < 14; h += 2.5) { const px = x + sun.x / sun.y * h, pz = z + sun.z / sun.y * h; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = crown.get((Math.floor(px / cs) + i) * 1000 + Math.floor(pz / cs) + j); if (a) for (const t of a) { const e = h / t.s, r = (e < 4 ? .4 : 2.4 * (1 - (e - 4) / 11)) * t.s; if (Math.hypot(t.x - px, t.z - pz) < r) s *= .55; } } } } return s; };
   const weight = (x, z, sl, out, k) => { const nz = fbm(x * .045, z * .045, 77, 3), road = map.road(x, z), rock = smooth(.62, 1.05, sl + (nz - .5) * .7), dirt = smooth(.5, .68, nz + sl * .22) * .9; out[k + 3] = road; out[k + 2] = rock * (1 - road); out[k + 1] = dirt * (1 - rock) * (1 - road); out[k] = Math.max(0, 1 - out[k + 1] - out[k + 2] - road); };
@@ -20,13 +21,13 @@ export async function buildTerrain(world, sun, env, sky) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vW;varying float vS;varying vec3 vP;varying vec3 vN2;uniform sampler2D d0,d1,d2,d3,n0,n1,n2,n3;uniform vec3 uEye,tA,tB,tC,tD;vec3 gN;
 uniform vec3 uA,uX,uY,uZ;
-vec3 two(sampler2D t,vec2 u,float k,vec2 dx,vec2 dy){if(k<.03)return textureGrad(t,u,dx,dy).rgb;vec3 b=textureGrad(t,u*.137+.31,dx*.137,dy*.137).rgb;vec3 a=k>.75?textureLod(t,u,8.).rgb:textureGrad(t,u,dx,dy).rgb;return mix(a,a*.35+b*.75,k);}`)
+vec3 two(sampler2D t,vec2 u,float k){if(k<.03)return texture2D(t,u).rgb;vec3 b=texture2D(t,u*.137+.31).rgb;vec3 a=k>.75?textureLod(t,u,8.).rgb:texture2D(t,u).rgb;return mix(a,a*.35+b*.75,k);}`)
       .replace('#include <map_fragment>', `float dist=length(vP-uEye);float far=smoothstep(12.,75.,dist)*.8;vec2 u=vP.xz;vec2 ur=abs(vN2.x)>abs(vN2.z)?vec2(vP.z,vP.y*1.2):vec2(vP.x,vP.y*1.2);ur=mix(u,ur,step(.55,1.-vN2.y));
-vec2 dx=dFdx(u),dy=dFdy(u),rx=dFdx(ur),ry=dFdy(ur);vec3 c0=vec3(0.),c1=c0,c2=c0,c3=c0;
-if(vW.x>.02)c0=two(d0,u*.42,far,dx*.42,dy*.42);if(vW.y>.02)c1=two(d1,u*.38,far,dx*.38,dy*.38);if(vW.z>.02)c2=two(d2,ur*.17,far,rx*.17,ry*.17);if(vW.w>.02)c3=two(d3,u*.36,far,dx*.36,dy*.36);
+vec3 c0=vec3(0.),c1=c0,c2=c0,c3=c0;
+if(vW.x>.02)c0=two(d0,u*.42,far);if(vW.y>.02)c1=two(d1,u*.38,far);if(vW.z>.02)c2=two(d2,ur*.17,far);if(vW.w>.02)c3=two(d3,u*.36,far);
 vec4 h=vec4(dot(c0,vec3(.4)),dot(c1,vec3(.4)),dot(c2,vec3(.4)),dot(c3,vec3(.4)));h=h/(h+.25);vec4 w=vW*(.35+h);w*=step(.02,vW);w=max(w-(max(max(w.x,w.y),max(w.z,w.w))-.16),0.);w/=(w.x+w.y+w.z+w.w);
 vec3 alb=c0*tA*w.x+c1*tB*w.y+c2*tC*w.z+c3*tD*w.w;float mac=texture2D(d1,u*.011).g;alb*=.78+mac*1.1;diffuseColor.rgb*=alb;
-gN=vec3(0.,0.,1.);if(dist<55.){vec3 nn=vec3(0.);if(w.x>.02)nn+=textureGrad(n0,u*.42,dx*.42,dy*.42).xyz*w.x;if(w.y>.02)nn+=textureGrad(n1,u*.38,dx*.38,dy*.38).xyz*w.y;if(w.z>.02)nn+=textureGrad(n2,ur*.17,rx*.17,ry*.17).xyz*w.z;if(w.w>.02)nn+=textureGrad(n3,u*.36,dx*.36,dy*.36).xyz*w.w;gN=mix(nn*2.-1.,gN,smoothstep(35.,55.,dist));}`)
+gN=vec3(0.,0.,1.);if(dist<55.){vec3 nn=vec3(0.);if(w.x>.02)nn+=texture2D(n0,u*.42).xyz*w.x;if(w.y>.02)nn+=texture2D(n1,u*.38).xyz*w.y;if(w.z>.02)nn+=texture2D(n2,ur*.17).xyz*w.z;if(w.w>.02)nn+=texture2D(n3,u*.36).xyz*w.w;gN=mix(nn*2.-1.,gN,smoothstep(35.,55.,dist));}`)
       .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(gN.x,0.,-gN.y,0.)).xyz*(1.05-far*.6));')
       .replace('#include <lights_fragment_maps>', SKYLIT)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=mix(1.,vS,smoothstep(' + (NEAR - 9).toFixed(1) + ',' + (NEAR - 1).toFixed(1) + ',dist));reflectedLight.indirectDiffuse*=.62+.38*vS;reflectedLight.directSpecular*=.35;reflectedLight.indirectSpecular*=.4;'); };
