@@ -1,45 +1,45 @@
-# Rustwing Skirmish
+# Cinder Ridge
 
-An original 2D jetpack arena shooter for the browser. Clockwork birds fight with 11 guns, grenades, proximity mines and fire flasks on five maps. Play alone against bots, every pilot for themselves, or in two teams, with up to 12 pilots in a room.
+A first-person tactical shooter that runs in the browser. Play it at
+https://kavipaz21.github.io/rustwing-skirmish/
+
+It is an original game. The control layout and the pace come from classic tactical shooters of around 2000, and it uses no names, maps, characters or files from any of them.
+
+## What is in it
+
+- Three maps, each with its own mission: Ridge Outpost, Saltpan Depot and Pinewatch
+- Missions alone or together, free for all, and two teams, with computer soldiers in all of them
+- Rooms by four-letter code for up to 12 people. The host's browser runs the match and friends connect straight to it, so there is no server to pay for. The free PeerJS service introduces the browsers to each other. When the host leaves, the room closes.
+- Pistol, submachine gun, shotgun, two rifles, a sniper rifle, knife, grenades and proximity mines, with armour vests and medipacks
+- Binoculars, a map computer, peeking, ladders, and an alarm that brings more soldiers unless you switch it off
+
+## Controls
+
+"IGI classic" is the first choice: arrow keys to move, right mouse for the next weapon, right Ctrl to crouch, right Shift to use, Enter to reload, Space for binoculars, C for the map computer, Backspace to aim. W A S D works too. "Modern" is a second layout. Both are listed in the game under Controls.
 
 ## Run it on your computer
-
-You need Node.js 18 or newer.
 
     npm install
     npm start
 
-Open http://localhost:3000. Other people on the same Wi-Fi can open your computer's network address with `:3000` on the end and join with the room code.
+Then open http://localhost:8080. `npm test` plays computer soldiers against each other on every map and checks that each mission can be finished.
 
-## Put it online for free: GitHub Pages
+## Update the live site
 
-The site on the `gh-pages` branch needs no server. When someone creates a room, their browser runs the match and friends connect straight to it with the code. The free PeerJS service introduces the browsers to each other, and `public/lib/peerjs.min.js` is its MIT-licensed library.
-
-- The host has to keep the page open. When the host leaves, the room closes.
-- The host's connection carries the whole match, so the person with the best internet should host.
-- Some strict office, school and mobile networks block direct connections.
-
-To update the site, run `npm run pages` and put the contents of the `site` folder on the `gh-pages` branch.
-
-## Put it online with a game server
-
-A server adds quick match, and rooms that survive the host leaving. It has to keep one Node process running and allow WebSockets. `Dockerfile` and `render.yaml` are ready for that. Run a single instance, because rooms live in its memory. `PORT` and `MAX_ROOMS` (40 by default) can be set as environment variables.
+Build with `npm run build`, then put everything in `public/` on the `gh-pages` branch.
 
 ## Where things are
 
-| File | What it holds |
-| --- | --- |
-| `shared/core.js` | Guns, maps, movement and collision, used by both sides |
-| `shared/room.js` | One match: damage, scoring, pickups and bots |
-| `server.js` | Web server, room codes and the match clock |
-| `public/game.js` | Prediction, smoothing, effects and drawing |
-| `public/p2p.js` | Rooms that run in the host's browser |
-| `public/art.js` | All artwork, drawn in code |
-| `public/audio.js` | All sounds and music, synthesised in code |
-| `public/ui.js` | Menus, heads-up display and controls |
+- `src/shared` is the match itself: maps, movement, weapons, computer soldiers and rules. The host and every player run the same code.
+- `src/client` is the picture, sound, menus and connections.
+- `tools` holds the build and the scripts that prepared the models, textures and sounds. The scripts need the original downloads, which are not kept here.
 
-Gun damage, fire rate and ammo are the table at the top of `shared/core.js`. Maps are the `MAPS` list in the same file.
+## Credits
 
-## Tests
+- Soldiers: Microsoft Rocketbox avatars, © 2020 Microsoft, MIT licence, uniforms repainted
+- Soldier movement: Universal Animation Library by Quaternius, CC0
+- Trees, rocks, props, pistol, sniper rifle, knife, grenade, textures and skies: Poly Haven, CC0
+- Rifles, submachine gun, shotgun, off-road vehicle and sounds: OpenGameArt contributors, CC0
+- three.js, PeerJS and meshoptimizer (MIT), n8ao (CC0), Barlow (SIL Open Font License)
 
-`npm test` plays every map with bots, then starts a server and checks rooms, teams, prediction under lag and bad input.
+The full texts are in `public/licences.txt`. The first version of this repository was a 2D game; it is still in the git history and on the `2d-version` branch.

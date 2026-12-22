@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: rustwing-skirmish
-    runtime: node
-    plan: free
-    region: singapore
-    buildCommand: npm ci
-    startCommand: npm start
-    healthCheckPath: /api/status

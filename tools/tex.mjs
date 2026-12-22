@@ -1,0 +1,6 @@
+import sharp from 'sharp';import {execFileSync} from 'child_process';import fs from 'fs';
+const G='ground-and-terrain',G2=G+'-2',C='concrete',M='metal';
+const L={forest_ground_04:G2,grass_ground:G2,forrest_ground_01:G2,dry_ground_rocks:G2,gravel_floor_02:G2,grass_path_2:G2,aerial_ground_rock:G,brown_mud_leaves_01:G,brown_mud_dry:G,coast_sand_01:G,dirt:G,concrete_wall_006:C,concrete_slab_wall:C,beige_wall_001:C,blue_plaster_weathered:C,concrete_floor_02:C,concrete_floor_worn_001:C,concrete_layers_02:C,box_profile_metal_sheet:M,corrugated_iron_02:M,container_side:M,green_metal_rust:M,rusty_metal_02:M,metal_plate:M,metal_grate_rusty:M,factory_wall:M};
+const only=process.argv.slice(2);fs.mkdirSync('public/assets/t',{recursive:true});fs.mkdirSync('/tmp/as/tx',{recursive:true});
+const jobs=Object.entries(L).filter(([n])=>!only.length||only.includes(n));
+await Promise.all([0,1,2,3].map(async()=>{let e;while(e=jobs.pop()){const [n,r]=e;for(const k of ['diff','nor_gl','arm'])try{const b=execFileSync('git',['-C','/root/ext/polyhaven-textures-'+r,'show',`HEAD:${n}/1k/${n}_${k}_1k.jpg`],{maxBuffer:1e8,stdio:['ignore','pipe','ignore']});await sharp(b).webp({quality:k==='diff'?80:k==='arm'?70:84}).toFile(`public/assets/t/${n}_${k}.webp`)}catch(x){console.log('missing',n,k)}}}));
