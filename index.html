@@ -1,111 +1,79 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Rustwing Skirmish</title>
-<meta name="claude:search" content="Rustwing Skirmish is a 2D side-view arena shooter with clockwork bird pilots who fly on thrusters and glide on folding wings. A player picks a pilot and a map, then fights computer pilots alone or in teams with guns, grenades, proximity mines and fire flasks. It looks like a bright illustrated action game. Other names: jetpack shooter, platform shooter, deathmatch game.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='15' cy='16' r='12' fill='%23f2683c'/%3E%3Cpath d='M24 13l8 4-8 4z' fill='%23ffb43a'/%3E%3Ccircle cx='19' cy='14' r='5' fill='%232b2028'/%3E%3Ccircle cx='19.500' cy='14' r='3' fill='%238ff7ff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;600;700&family=Saira+Stencil+One&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinder Ridge</title>
+<meta name="description" content="A first-person tactical shooter that runs in your browser. Play missions alone, or open a room and give friends the code.">
+<meta property="og:title" content="Cinder Ridge">
+<meta property="og:description" content="A first-person tactical shooter in your browser. Alone, or with friends by room code.">
+<meta property="og:image" content="img/ridge.webp">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="view" aria-label="Game view"></canvas>
 
 <div id="hud" hidden>
-  <div class="topbar"><b id="sA"></b><span id="clock"></span><b id="sB"></b></div>
-  <canvas id="mini" width="220" height="130" aria-hidden="true"></canvas>
-  <ol id="feed" aria-live="polite"></ol>
-  <div class="vitals">
-    <canvas id="face" width="128" height="128" aria-hidden="true"></canvas>
-    <div class="bars">
-      <div class="bar hp"><i id="bHp"></i><span id="nHp"></span></div>
-      <div class="bar ar"><i id="bAr"></i><span id="nAr"></span></div>
-      <div class="bar fu"><i id="bFu"></i><span>Fuel</span></div>
-    </div>
+  <canvas id="compass" width="840" height="64" aria-hidden="true"></canvas>
+  <div id="top"><span id="clock"></span><span id="score"></span></div>
+  <div id="alarm" hidden>Alarm raised</div>
+  <ol id="goals"></ol>
+  <div id="roomtag" hidden></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="chat"></div>
+  <form id="say" hidden><input maxlength="90" aria-label="Message to everyone" autocomplete="off" placeholder="Message, then Enter"></form>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="mark"><i></i><i></i><i></i><i></i></div>
+  <div id="dirs"></div>
+  <div id="tags"></div>
+  <div id="use" hidden><p></p><span><i></i></span></div>
+  <div id="note"></div>
+  <div id="vital">
+    <div class="row" id="hp"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2h4v6h6v4h-6v6H8v-6H2V8h6z"/></svg><b>100</b><span class="bar"><i></i></span></div>
+    <div class="row" id="ar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V4z"/></svg><b>50</b><span class="bar"><i></i></span></div>
+    <div id="meds"></div>
   </div>
-  <div class="arms">
-    <div class="throws" id="throws"></div>
-    <div class="gun"><canvas id="gunPic" width="184" height="80" aria-hidden="true"></canvas><div><b id="ammo"></b><small id="gunName"></small></div></div>
-  </div>
-  <p id="big" aria-live="polite"></p><p id="small"></p>
-  <div id="chat"><div id="lines"></div><input id="say" maxlength="90" placeholder="Say something, then press Enter" aria-label="Chat message" hidden></div>
+  <div id="arms"><div id="kit"></div><div id="ammo"><b></b><span></span></div><div id="wname"></div></div>
+  <div id="stam"><i></i></div>
 </div>
-
-<div id="touch" hidden>
-  <div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div>
-  <button data-b="THROW" id="tThrow">Throw</button><button data-b="NEXT" id="tNext">Type</button><button data-b="SWAP">Swap</button><button data-b="RELOAD">Reload</button><button data-b="DASH">Dash</button><button data-b="MELEE">Bash</button><button data-b="USE" id="tUse">Take gun</button><button id="tMenu">Menu</button>
-</div>
+<div id="scope" hidden><svg viewBox="-500 -500 1000 1000" aria-hidden="true"></svg></div>
+<div id="bino" hidden><svg viewBox="-800 -450 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><p id="range"></p></div>
+<div id="dead" hidden><h2></h2><p></p></div>
+<section id="mapc" hidden aria-label="Map computer"><header><h2>Map computer</h2><p></p></header><canvas width="1024" height="1024"></canvas><footer></footer></section>
+<section id="board" hidden aria-label="Scores"></section>
 
 <main id="menu">
-  <section id="home" class="panel">
-    <h1>Rustwing <br>Skirmish</h1>
-    <p class="lead">Strap on a thruster, unfold your wings and bring the bigger gun.</p>
-    <label for="name">Pilot name</label>
-    <input id="name" maxlength="14" autocomplete="off" spellcheck="false">
-    <div class="birds" id="birds" role="radiogroup" aria-label="Pilot"></div>
-    <button class="go" id="solo">Play solo or with bots</button>
-    <div id="netBox">
-      <div class="row"><button id="quick">Quick match</button><button id="make">Create a room</button></div>
-      <form class="row" id="joinForm"><input id="code" maxlength="4" placeholder="Code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join with code</button></form>
-    </div>
-    <p id="note" role="status"></p>
-    <div class="row links"><button id="help">How to play</button><button id="sets">Settings</button></div>
-  </section>
-
-  <section id="lobby" class="panel wide" hidden>
-    <header><h2 id="lobTitle">Set up a match</h2><div id="codeBox" hidden><span>Room code</span><b id="codeBig"></b><button id="copy">Copy invite link</button></div></header>
-    <div class="cols">
-      <div><h3>Map</h3><div id="maps" role="radiogroup" aria-label="Map"></div></div>
-      <div>
-        <div id="people" hidden><h3>Pilots</h3><div id="plist"></div></div>
-        <h3>Rules</h3>
-        <div class="opts" id="opts"></div>
+  <div id="shot"></div>
+  <div class="col">
+    <h1>Cinder <br>Ridge</h1>
+    <p class="lead">Slip in with binoculars and a map, or go in loud. Alone, or with friends in one room.</p>
+    <form id="play">
+      <fieldset class="maps"><legend>Place</legend><div id="maps"></div></fieldset>
+      <fieldset><legend>Match</legend><div class="seg" id="mode"></div><p class="hint" id="modehint"></p></fieldset>
+      <div class="two">
+        <fieldset><legend>Enemies</legend><div class="seg" id="diff"></div></fieldset>
+        <fieldset id="botf"><legend>Computer soldiers <output id="botn"></output></legend><input type="range" id="bots" min="0" max="11" aria-label="Computer soldiers"></fieldset>
       </div>
-    </div>
-    <footer class="row"><button id="back">Leave</button><button class="go" id="start">Start match</button></footer>
-  </section>
-
-  <section id="helpBox" class="panel wide" hidden>
-    <h2>How to play</h2>
-    <div class="cols">
-      <div><h3>Keyboard and mouse</h3><dl id="keys"></dl></div>
-      <div><h3>On a phone</h3><p>Turn it sideways. The left stick moves, and pushing it up fires the thrusters. The right stick aims, and pushing it to the edge shoots.</p>
-      <h3>Good to know</h3><ul><li>Fuel refills quickly on the ground. When it runs dry, keep holding up to glide.</li><li>Dashing costs a quarter of your fuel and works in any direction.</li><li>Shots to the head do half as much damage again.</li><li>Mines stick to walls and ceilings, and can be shot from a distance.</li><li>Armour absorbs about two thirds of each hit until it breaks.</li></ul></div>
-    </div>
-    <h3>Guns</h3><div id="guns"></div>
-    <footer class="row"><button class="go closer">Done</button></footer>
-  </section>
-
-  <section id="setBox" class="panel" hidden>
-    <h2>Settings</h2>
-    <label for="vFx">Sound effects</label><input type="range" id="vFx" min="0" max="100">
-    <label for="vMu">Music</label><input type="range" id="vMu" min="0" max="100">
-    <label for="vView">Camera distance</label><input type="range" id="vView" min="520" max="900">
-    <label class="tick"><input type="checkbox" id="vAuto"> Lower the picture quality when the game runs slowly</label>
-    <div class="row"><button id="full">Full screen</button></div>
-    <footer class="row"><button class="go closer">Done</button></footer>
-  </section>
-
-  <section id="pause" class="panel" hidden>
-    <h2>Paused</h2><p id="pauseNote"></p>
-    <button class="go" id="resume">Back to the match</button><button id="pSets">Settings</button><button id="pHelp">How to play</button><button id="quit">Leave match</button>
-  </section>
-
-  <section id="over" class="panel wide" hidden>
-    <h2 id="overTitle"></h2><div id="final"></div>
-    <footer class="row"><button id="overLeave">Leave</button><button class="go" id="again">Play again</button></footer>
-  </section>
+      <label class="name">Your name <input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Player"></label>
+      <div class="go"><button class="main" id="solo" type="submit">Play alone</button><button id="host" type="button">Open a room</button></div>
+    </form>
+    <form id="join"><label>Have a code? <input id="code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-label="Room code"></label><button>Join room</button></form>
+    <p id="err" role="alert"></p>
+    <nav><button data-open="controls">Controls</button><button data-open="settings">Settings</button><button data-open="credits">Credits</button></nav>
+    <p id="touch" hidden>This game needs a keyboard and a mouse, so open it on a computer.</p>
+  </div>
 </main>
-<div id="board" hidden></div>
-<div id="load" hidden><p>Building <b id="loadName"></b></p></div>
-<div id="turn"><p>Turn your phone sideways to play</p></div>
 
-<script src="core.js"></script>
-<script src="room.js"></script>
-<script src="art.js"></script>
-<script src="audio.js"></script>
-<script src="game.js"></script>
-<script src="ui.js"></script>
+<section id="wait" hidden><div><h2></h2><p>Loading the map</p><span class="bar"><i></i></span><button data-act="menu">Back to menu</button></div></section>
+<section id="brief" hidden><div class="col"><h2></h2><p class="lead"></p><ol></ol><div id="invite" hidden><p>Give your friends this code, or send them the link.</p><div><strong></strong><button data-act="copy">Copy link</button></div></div><button class="main" data-act="deploy">Start</button><div class="keys"></div></div></section>
+<section id="pause" hidden><div class="col"><h2>Paused</h2><p class="lead"></p><button class="main" data-act="resume">Back to the game</button><button data-act="copy" class="only-room">Copy room link</button><button data-act="team" class="only-team">Change team</button><button data-open="controls">Controls</button><button data-open="settings">Settings</button><button data-act="menu">Leave the match</button></div></section>
+<section id="end" hidden><div class="col"><h2></h2><p class="lead"></p><dl></dl><button class="main" data-act="again">Play again</button><button data-act="menu">Back to menu</button></div></section>
+<dialog id="controls"><h2>Controls</h2><div class="seg" id="preset"></div><p class="hint" id="presethint"></p><table></table><button data-act="close">Done</button></dialog>
+<dialog id="settings"><h2>Settings</h2><div id="opts"></div><button data-act="close">Done</button></dialog>
+<dialog id="credits"><h2>Credits</h2><div id="credtext"></div><button data-act="close">Done</button></dialog>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="lib/main.js"></script>
 </body>
 </html>
