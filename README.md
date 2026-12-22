@@ -51,7 +51,8 @@ Build with `npm run build`, then put everything in `public/` on the `gh-pages` b
 - Soldiers: Microsoft Rocketbox avatars, © 2020 Microsoft, MIT licence, uniforms repainted
 - Soldier movement: Universal Animation Library by Quaternius, CC0
 - Trees, rocks, props, pistol, sniper rifle, knife, grenade, textures and skies: Poly Haven, CC0
-- The other weapons, off-road vehicle and sounds: OpenGameArt contributors, CC0
+- Gunshots, reloads and gun actions: The Free Firearm Sound Library by Ben Jaszczak and contributors, CC0
+- The other weapons, off-road vehicle and other sounds: OpenGameArt contributors, CC0
 - Voices: made with the Kokoro speech model, Apache 2.0
 - Campaign music, room sounds, level scenery and vehicles: made for this game
 - three.js, PeerJS and meshoptimizer (MIT), Barlow (SIL Open Font License)

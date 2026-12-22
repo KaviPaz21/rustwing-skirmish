@@ -66,7 +66,8 @@ export class UI {
   // the message in the middle of the screen: what to press here, what is close by, or what has to come first
   prompt(g, G, sn, p) {
     const E = this.el, me = g.me, put = (key, main, small, bar) => { show(E.use, 1); show(E.usek, key); if (key) set(E.usek, key); set(E.usep, main); show(E.uses, small); set(E.uses, small || ''); show(E.useb, bar !== undefined); if (bar !== undefined) fill(E.usei, bar); }, cap = t => t.replace(/^./, c => c.toUpperCase());
-    if (!p.alive || g.over || this.mapOn || g.o.mode !== 'mission') { show(E.use, 0); return; } const u = g.use ?? -1, q = u >= 0 ? G[u] : null, F = this.key('use');
+    this.input_.near = 0; if (!p.alive || g.over || this.mapOn || g.o.mode !== 'mission') { show(E.use, 0); return; } const u = g.use ?? -1, q = u >= 0 ? G[u] : null, F = this.key('use');
+    if (q) this.input_.near = p.wep === 'knife' ? 2 : 1; // at an objective E, Enter and, with no gun in hand, a click do the same as the use key
     if (q && !g.story) return put(F, `Hold ${F} to ${q.text.replace(' (optional)', '').replace(/^./, c => c.toLowerCase())}`, '', sn.go[u][1]);
     if (q) { let k = 0, b = 1e9; q.pts.forEach((a, n) => { const d = Math.hypot(a[0] - me.x, a[2] - me.z); if (d < b && !(sn.gp?.[u] >> n & 1)) { b = d; k = n; } }); const quick = press(q); return put(F, `${quick ? 'Press' : 'Hold'} ${F} to ${act(q, k)}`, q.side === 2 ? '' : q.text + this.count(G, sn, u), quick ? undefined : sn.go[u][1]); }
     if (!g.story) { show(E.use, 0); return; }

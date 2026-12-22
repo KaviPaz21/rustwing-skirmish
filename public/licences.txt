@@ -197,3 +197,5 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Voices: recorded with Kokoro-82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 Campaign music, room sounds, level scenery and vehicles: made for this game.
+
+Gunshots, reloads and gun actions: The Free Firearm Sound Library by Ben Jaszczak and contributors, released as CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), cut and mixed for this game.
