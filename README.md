@@ -54,6 +54,6 @@ Build with `npm run build`, then put everything in `public/` on the `gh-pages` b
 - The other weapons, off-road vehicle and sounds: OpenGameArt contributors, CC0
 - Voices: made with the Kokoro speech model, Apache 2.0
 - Campaign music, room sounds, level scenery and vehicles: made for this game
-- three.js, PeerJS and meshoptimizer (MIT), n8ao (CC0), Barlow (SIL Open Font License)
+- three.js, PeerJS and meshoptimizer (MIT), Barlow (SIL Open Font License)
 
 The full texts are in `public/licences.txt`. The first version of this repository was a 2D game; it is still in the git history and on the `2d-version` branch.

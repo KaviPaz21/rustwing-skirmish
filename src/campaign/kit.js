@@ -23,8 +23,10 @@ export class Level extends Kit {
   put(n, x, z, yaw = 0, y = .9) { this.places[n] = [x, this.Y + y, z, yaw]; return this; }
   // the thing in front of a spot that a desk, console or bench hands back
   use(n, [x, z, yaw], y = 1) { return this.put(n, x - Math.sin(yaw) * .75, z - Math.cos(yaw) * .75, yaw, y); }
-  folder(n, x, z, y = .78, yaw = .3) { this.box(x, this.Y + y + .008, z, .12, .008, .16, 'folder', { nocol: 1, yaw }); return n ? this.put(n, x, z, 0, y + .1) : this; }
-  kase(n, x, z, yaw = 0, y = 0) { this.box(x, this.Y + y + .14, z, .24, .14, .16, 'case', { nocol: 1, yaw }); this.box(x, this.Y + y + .15, z, .245, .008, .165, 'frame', { nocol: 1, yaw }); return this.put(n, x, z, 0, y + .4); }
+  // things you pick up are drawn on their own, so that they glow softly and are gone once taken
+  takes(n) { return n && !/^(bomb|vault)/.test(n) ? { nodraw: 1, take: n } : {}; }
+  folder(n, x, z, y = .78, yaw = .3) { this.box(x, this.Y + y + .008, z, .12, n ? .012 : .008, .16, n ? 'folder' : 'manila', { nocol: 1, yaw, ...this.takes(n) }); return n ? this.put(n, x, z, 0, y + .1) : this; }
+  kase(n, x, z, yaw = 0, y = 0) { this.box(x, this.Y + y + .14, z, .24, .14, .16, 'case', { nocol: 1, yaw, ...this.takes(n) }); this.box(x, this.Y + y + .15, z, .245, .008, .165, 'frame', { nocol: 1, yaw, ...this.takes(n) }); return this.put(n, x, z, 0, y + .4); }
   foe(k, x, z, yaw = 0, o = {}) { this.foes.push({ k, x, z, yaw, ...o }); return this; }
   walk(k, path, o = {}) { this.foes.push({ k, x: path[0][0], z: path[0][1], yaw: 0, path, ...o }); return this; }
   person(who, x, z, yaw = 0, o = {}) { this.folk.push({ who, x, z, yaw, ...o }); return this; }
