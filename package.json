@@ -4,7 +4,8 @@
   "private": true,
   "description": "A browser jetpack arena shooter with online rooms and bots",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "test": "node test/bots.js && node test/net.js" },
+  "scripts": { "start": "node server.js", "pages": "node build-pages.js",
+    "test": "node test/bots.js && node test/net.js" },
   "engines": { "node": ">=18" },
   "dependencies": { "ws": "^8.18.0" }
 }

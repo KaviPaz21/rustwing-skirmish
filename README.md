@@ -11,14 +11,19 @@ You need Node.js 18 or newer.
 
 Open http://localhost:3000. Other people on the same Wi-Fi can open your computer's network address with `:3000` on the end and join with the room code.
 
-## Put it online
+## Put it online for free: GitHub Pages
 
-The game needs a host that keeps one Node process running and allows WebSockets. Static hosts cannot run the rooms.
+The site on the `gh-pages` branch needs no server. When someone creates a room, their browser runs the match and friends connect straight to it with the code. The free PeerJS service introduces the browsers to each other, and `public/lib/peerjs.min.js` is its MIT-licensed library.
 
-- **Render:** push this folder to a Git repository, then choose New, Blueprint, and pick the repository. `render.yaml` holds the settings. Free services sleep when nobody is playing, so the first visit after a break is slow.
-- **Anywhere with Docker:** `docker build -t rustwing .` and `docker run -p 3000:3000 rustwing`.
+- The host has to keep the page open. When the host leaves, the room closes.
+- The host's connection carries the whole match, so the person with the best internet should host.
+- Some strict office, school and mobile networks block direct connections.
 
-Run a single instance, because rooms live in its memory. A restart ends the matches in progress. Pick a region close to your players. `PORT` and `MAX_ROOMS` (40 by default) can be set as environment variables.
+To update the site, run `npm run pages` and put the contents of the `site` folder on the `gh-pages` branch.
+
+## Put it online with a game server
+
+A server adds quick match, and rooms that survive the host leaving. It has to keep one Node process running and allow WebSockets. `Dockerfile` and `render.yaml` are ready for that. Run a single instance, because rooms live in its memory. `PORT` and `MAX_ROOMS` (40 by default) can be set as environment variables.
 
 ## Where things are
 
@@ -28,6 +33,7 @@ Run a single instance, because rooms live in its memory. A restart ends the matc
 | `shared/room.js` | One match: damage, scoring, pickups and bots |
 | `server.js` | Web server, room codes and the match clock |
 | `public/game.js` | Prediction, smoothing, effects and drawing |
+| `public/p2p.js` | Rooms that run in the host's browser |
 | `public/art.js` | All artwork, drawn in code |
 | `public/audio.js` | All sounds and music, synthesised in code |
 | `public/ui.js` | Menus, heads-up display and controls |

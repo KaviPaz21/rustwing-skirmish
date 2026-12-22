@@ -51,21 +51,27 @@ function lobby(r) {
 $('solo').onclick = () => { online = false; host = true; opt = save.opt; place('lobby'); lobby(); };
 $('start').onclick = () => { if (online) net.send({ t: 'start' }); else solo(); };
 function solo() { if (net) net.close(); game.demo = false; const l = new window.Local(game, save.name, save.ch, opt); net = l; game.attach(l); l.send({ t: 'start' }); }
-$('back').onclick = $('quit').onclick = $('overLeave').onclick = () => { online = false; home(); };
+$('back').onclick = $('quit').onclick = $('overLeave').onclick = () => { online = false; home(); try { history.replaceState(null, '', location.pathname); } catch (e) {} };
 $('again').onclick = () => { ending = false; if (online) { if (host) net.send({ t: 'start' }); } else solo(); };
 $('resume').onclick = () => { paused = false; if (net) net.paused = false; show(null); };
-function pause() { if (where !== 'match' || ending) return; paused = true; if (net.local) net.paused = true; $('pauseNote').textContent = online ? 'The match carries on without you.' : 'The match is stopped until you come back.'; show('pause'); }
+function pause() { if (where !== 'match' || ending) return; paused = true; if (net.solo) net.paused = true; $('pauseNote').textContent = online ? p2p && host ? 'The match carries on. You are the host, so leaving closes the room.' : 'The match carries on without you.' : 'The match is stopped until you come back.'; show('pause'); }
 $('help').onclick = $('pHelp').onclick = () => pop('helpBox'); $('sets').onclick = $('pSets').onclick = () => pop('setBox');
+let tryNet = null, p2p = false;
 function connect(hello) {
-  note('Connecting…'); const n = new window.Online(game, Object.assign({ name: save.name, ch: save.ch }, hello), {
-    hi: m => { if (net) net.close(); online = true; net = n; game.demo = false; game.attach(n); game.playing = false; note(''); try { history.replaceState(null, '', '?room=' + m.code); } catch (e) {} },
-    err: t => { n.close(); if (!online) note(t); }, lost: () => { if (net === n || !online) { online = false; if (net === n) home('The connection to the server was lost.'); else note('The server could not be reached.'); } } });
+  note('Connecting…'); if (tryNet) tryNet.close(); const Net = !p2p ? window.Online : hello.t === 'create' ? window.PeerHost : window.PeerGuest, n = tryNet = new Net(game, Object.assign({ name: save.name, ch: save.ch }, hello), {
+    hi: m => { tryNet = null; if (net) net.close(); online = true; net = n; game.demo = false; game.attach(n); game.playing = false; note(''); try { history.replaceState(null, '', '?room=' + m.code); } catch (e) {} },
+    err: t => { if (tryNet === n) tryNet = null; n.close(); if (!online) note(t); }, lost: why => { if (tryNet === n) tryNet = null; if (net === n || !online) { online = false; if (net === n) home(why || 'The connection to the server was lost.'); else note('The server could not be reached.'); } } });
 }
 $('quick').onclick = () => connect({ t: 'quick' }); $('make').onclick = () => connect({ t: 'create', o: save.opt });
 $('joinForm').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (c.length === 4) connect({ t: 'join', code: c }); else note('A room code has four letters.'); };
 $('copy').onclick = () => { const u = location.origin + location.pathname + '?room=' + net.code, done = t => { $('copy').textContent = t; setTimeout(() => $('copy').textContent = 'Copy invite link', 1600); }; const fallback = () => { const i = el('input'); i.value = u; $('codeBox').append(i); i.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} i.remove(); done(ok ? 'Copied' : 'Share the code'); }; navigator.clipboard ? navigator.clipboard.writeText(u).then(() => done('Copied'), fallback) : fallback(); };
-if (window.RW_SOLO) noServer(); else fetch('api/status').then(r => r.ok ? r.json() : Promise.reject()).then(s => { if (s.game !== 'rustwing') throw 0; const c = new URLSearchParams(location.search).get('room'); if (c) { $('code').value = c.slice(0, 4).toUpperCase(); note('You have been invited to room ' + $('code').value + '. Press Join with code.'); } }).catch(noServer);
-function noServer() { $('netBox').hidden = true; note('This copy is for solo play. Rooms with codes need the game server.'); }
+if (window.RW_SOLO) noServer(); else fetch('api/status').then(r => r.ok ? r.json() : Promise.reject()).then(s => { if (s.game !== 'rustwing') throw 0; invited(); }).catch(noServer);
+function invited() { const c = new URLSearchParams(location.search).get('room'); if (c) { $('code').value = c.slice(0, 4).toUpperCase(); note('You have been invited to room ' + $('code').value + '. Press Join with code.'); } }
+function noServer() { // on a static host, rooms run in the host's browser instead
+  const solo = () => { $('netBox').hidden = true; note('This copy is for solo play only.'); }, add = f => new Promise((ok, no) => { const s = el('script'); s.src = f; s.onload = ok; s.onerror = no; document.head.append(s); });
+  if (window.RW_SOLO || !window.RTCPeerConnection) return solo();
+  add('lib/peerjs.min.js').then(() => add('p2p.js')).then(() => { p2p = true; $('quick').hidden = true; invited(); }).catch(solo);
+}
 
 /* ----- what the match tells us ----- */
 game.hooks = {
@@ -122,7 +128,7 @@ addEventListener('keydown', e => {
   const b = B[KEY[e.code]]; if (b) { e.preventDefault(); if (!e.repeat) { pad.bits |= b; pad.tap |= b; } }
 });
 addEventListener('keyup', e => { if (e.code === 'Tab') $('board').hidden = true; const b = B[KEY[e.code]]; if (b) pad.bits &= ~b; });
-addEventListener('blur', () => { pad.bits = 0; if (where === 'match' && net && net.local && !paused && !ending) pause(); });
+addEventListener('blur', () => { pad.bits = 0; if (where === 'match' && net && net.solo && !paused && !ending) pause(); });
 const cv = $('view'); addEventListener('mousemove', e => { pad.mx = e.clientX; pad.my = e.clientY; });
 cv.addEventListener('mousedown', e => { if (touch || !free()) return; const b = e.button === 0 ? B.FIRE : e.button === 2 ? B.THROW : B.NEXT; pad.bits |= b; pad.tap |= b; e.preventDefault(); });
 addEventListener('mouseup', e => { pad.bits &= ~(e.button === 0 ? B.FIRE : e.button === 2 ? B.THROW : B.NEXT); }); addEventListener('contextmenu', e => { if (where === 'match') e.preventDefault(); });

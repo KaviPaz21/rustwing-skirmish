@@ -256,7 +256,7 @@ Game.F = F; window.Game = Game;
 /* A whole match running inside the page: solo play and the scene behind the menu */
 class Local {
   constructor(game, name, ch, opt, demo) {
-    this.local = true; this.game = game; this.q = []; this.n = 0; this.paused = false; this.room = new RW.Room('SOLO', opt, (id, m) => { if (id === this.pid || this.pid === undefined) this.q.push(m); });
+    this.local = this.solo = true; this.game = game; this.q = []; this.n = 0; this.paused = false; this.room = new RW.Room('SOLO', opt, (id, m) => { if (id === this.pid || this.pid === undefined) this.q.push(m); });
     const p = this.room.add(name, ch); this.pid = this.id = p.id; this.demo = demo; if (demo) { this.room.start(); this.hide(); }
   }
   hide() { const v = this.room.players.get(this.pid); v.alive = false; v.wait = 1e9; v.name = ''; }
