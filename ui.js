@@ -3,7 +3,7 @@
 'use strict';
 const RW = window.RW, A = window.Art, S = window.Sound, { B, WEAPONS, THROWS, CHASSIS, MAPS } = RW, $ = id => document.getElementById(id);
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt !== undefined) e.textContent = txt; return e; };
-const save = { name: '', ch: 0, fx: 80, mu: 50, view: 860, auto: true, opt: { map: 'quarry', mode: 'ffa', bots: 5, skill: 1, mins: 5, goal: 25, ff: 0 } };
+const save = { name: '', ch: 0, fx: 80, mu: 50, cam: 640, auto: true, opt: { map: 'quarry', mode: 'ffa', bots: 4, skill: 0, mins: 5, goal: 25, ff: 0 } };
 try { const o = JSON.parse(localStorage.getItem('rustwing') || '{}'); Object.assign(save, o, { opt: Object.assign(save.opt, o.opt) }); } catch (e) {}
 const keep = () => { try { localStorage.setItem('rustwing', JSON.stringify(save)); } catch (e) {} };
 if (!save.name) save.name = 'Pilot' + (100 + Math.floor(Math.random() * 900));
@@ -32,7 +32,7 @@ $('name').value = save.name; $('name').oninput = e => { save.name = e.target.val
 
 /* ----- match settings, shared by solo and online rooms ----- */
 let opt = save.opt, host = true;
-const RULES = [['mode', 'Mode', [['ffa', 'Free for all'], ['team', 'Two teams']]], ['bots', 'Bots', [[0, '0'], [3, '3'], [5, '5'], [7, '7'], [9, '9'], [11, '11']]], ['skill', 'Bot skill', [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']]], ['mins', 'Time limit', [[3, '3 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']]], ['goal', 'Kills to win', [[10, '10'], [25, '25'], [50, '50'], [100, '100']]], ['ff', 'Friendly fire', [[0, 'Off'], [1, 'On']]]];
+const RULES = [['mode', 'Mode', [['ffa', 'Free for all'], ['team', 'Two teams']]], ['bots', 'Bots', [[0, '0'], [2, '2'], [4, '4'], [6, '6'], [8, '8'], [11, '11']]], ['skill', 'Bot skill', [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']]], ['mins', 'Time limit', [[3, '3 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']]], ['goal', 'Kills to win', [[10, '10'], [25, '25'], [50, '50'], [100, '100']]], ['ff', 'Friendly fire', [[0, 'Off'], [1, 'On']]]];
 function pick(k, v) { if (!host) return; if (online) net.send({ t: 'opt', o: { [k]: v } }); else { opt[k] = v; keep(); rules(); } }
 const thumbs = {};
 function rules() {
@@ -145,9 +145,9 @@ if (touch) {
 }
 
 /* ----- settings and help ----- */
-$('vFx').value = save.fx; $('vMu').value = save.mu; $('vView').value = save.view; $('vAuto').checked = save.auto;
-function apply() { S.set(save.fx / 100, save.mu / 100); game.view = +save.view; game.auto = save.auto; if (!save.auto && game.quality !== 1) { game.quality = 1; game.resize(); } } apply();
-$('vFx').oninput = e => { save.fx = +e.target.value; apply(); S.play('hit', 1); }; $('vMu').oninput = e => { save.mu = +e.target.value; apply(); }; $('vView').oninput = e => { save.view = +e.target.value; apply(); }; $('vAuto').onchange = e => { save.auto = e.target.checked; apply(); };
+$('vFx').value = save.fx; $('vMu').value = save.mu; $('vView').value = save.cam; $('vAuto').checked = save.auto;
+function apply() { S.set(save.fx / 100, save.mu / 100); game.view = +save.cam; game.auto = save.auto; if (!save.auto && game.quality !== 1) { game.quality = 1; game.resize(); } } apply();
+$('vFx').oninput = e => { save.fx = +e.target.value; apply(); S.play('hit', 1); }; $('vMu').oninput = e => { save.mu = +e.target.value; apply(); }; $('vView').oninput = e => { save.cam = +e.target.value; apply(); }; $('vAuto').onchange = e => { save.auto = e.target.checked; apply(); };
 $('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); };
 [['A and D', 'Run'], ['W or Space', 'Jump, then hold for thrusters and glide'], ['S', 'Crouch, or drop through a ledge'], ['Shift', 'Dash'], ['Mouse', 'Aim, left button shoots'], ['Right button or G', 'Throw'], ['X', 'Change grenade, mine or flask'], ['Q or wheel', 'Swap gun'], ['E', 'Take a gun from the ground'], ['R', 'Reload'], ['F', 'Bash with the wrench'], ['Tab', 'Scores'], ['Enter', 'Chat in online rooms'], ['Esc', 'Pause and menu']].forEach(([k, v]) => $('keys').append(el('dt', '', k), el('dd', '', v)));
 WEAPONS.forEach((w, i) => { const d = el('div'), c = A.cv(184, 80), g = c.getContext('2d'); g.translate(92, 40); g.scale(1.9, 1.9); A.put(g, A.gun(i), 0, 0); d.append(c, el('b', '', w.n), el('small', '', ['Never runs out', 'Fast and wild', 'Steady all-rounder', 'Best up close', 'One long shot', 'Splash damage', 'Sets pilots alight', 'Goes through pilots', 'Heavy, needs to spin up', 'Blades that bounce', 'Shots that seek'][i])); $('guns').append(d); });

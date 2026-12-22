@@ -8,22 +8,22 @@ const B = { L: 1, R: 2, UP: 4, DOWN: 8, DASH: 16, FIRE: 32, THROW: 64, RELOAD: 1
 
 // rate, rel and life are in ticks (60 per second); speeds are pixels per second.
 const WEAPONS = [
-  { n: 'Pepperbox',       dmg: 17, rate: 11, mag: 12, res: -1,  rel: 60,  spd: 1700, spr: .02,  life: 60, pel: 1, kick: 3,  len: 40 },
-  { n: 'Rattler',         dmg: 9,  rate: 4,  mag: 36, res: 144, rel: 75,  spd: 1750, spr: .075, life: 45, pel: 1, kick: 2,  len: 46 },
-  { n: 'Cog Rifle',       dmg: 14, rate: 7,  mag: 30, res: 120, rel: 90,  spd: 2100, spr: .03,  life: 60, pel: 1, kick: 3,  len: 56 },
-  { n: 'Gritblaster',     dmg: 10, rate: 46, mag: 6,  res: 24,  rel: 105, spd: 1600, spr: .16,  life: 20, pel: 9, kick: 11, len: 54 },
-  { n: 'Longbill',        dmg: 82, rate: 68, mag: 5,  res: 15,  rel: 130, spd: 3600, spr: .002, life: 60, pel: 1, kick: 12, len: 74, zoom: 1 },
-  { n: 'Kettle Launcher', dmg: 95, rate: 55, mag: 3,  res: 9,   rel: 130, spd: 900,  spr: .01,  life: 150, pel: 1, kick: 10, len: 60, boom: 150 },
-  { n: 'Furnace',         dmg: 5,  rate: 3,  mag: 100, res: 200, rel: 110, spd: 620, spr: .13,  life: 32, pel: 1, kick: 1,  len: 54, flame: 1, r: 13 },
-  { n: 'Arc Lance',       dmg: 58, rate: 50, mag: 6,  res: 18,  rel: 115, spd: 0,    spr: 0,    life: 1,  pel: 1, kick: 8,  len: 62, beam: 1250 },
-  { n: 'Hailstorm',       dmg: 9,  rate: 3,  mag: 120, res: 120, rel: 160, spd: 1900, spr: .065, life: 55, pel: 1, kick: 2,  len: 64, spin: 32, heavy: 1 },
-  { n: 'Skipjack',        dmg: 36, rate: 24, mag: 8,  res: 32,  rel: 100, spd: 1050, spr: .01,  life: 130, pel: 1, kick: 6,  len: 50, bounce: 5, r: 9 },
-  { n: 'Hornet Rack',     dmg: 19, rate: 9,  mag: 16, res: 48,  rel: 115, spd: 780,  spr: .22,  life: 120, pel: 1, kick: 3,  len: 52, homing: 5.2, r: 5 },
+  { n: 'Pepperbox',       dmg: 17, rate: 15, mag: 12, res: -1,  rel: 60,  spd: 1020, spr: .02,  life: 87, pel: 1, kick: 3,  len: 40 },
+  { n: 'Rattler',         dmg: 9,  rate: 5,  mag: 36, res: 144, rel: 75,  spd: 1050, spr: .075, life: 65, pel: 1, kick: 2,  len: 46 },
+  { n: 'Cog Rifle',       dmg: 14, rate: 9,  mag: 30, res: 120, rel: 90,  spd: 1260, spr: .03,  life: 87, pel: 1, kick: 3,  len: 56 },
+  { n: 'Gritblaster',     dmg: 10, rate: 62, mag: 6,  res: 24,  rel: 105, spd: 960, spr: .16,  life: 29, pel: 9, kick: 11, len: 54 },
+  { n: 'Longbill',        dmg: 82, rate: 92, mag: 5,  res: 15,  rel: 130, spd: 2160, spr: .002, life: 87, pel: 1, kick: 12, len: 74, zoom: 1 },
+  { n: 'Kettle Launcher', dmg: 95, rate: 74, mag: 3,  res: 9,   rel: 130, spd: 540,  spr: .01,  life: 218, pel: 1, kick: 10, len: 60, boom: 150 },
+  { n: 'Furnace',         dmg: 5,  rate: 4,  mag: 100, res: 200, rel: 110, spd: 370, spr: .13,  life: 46, pel: 1, kick: 1,  len: 54, flame: 1, r: 13 },
+  { n: 'Arc Lance',       dmg: 58, rate: 68, mag: 6,  res: 18,  rel: 115, spd: 0,    spr: 0,    life: 1,  pel: 1, kick: 8,  len: 62, beam: 1250 },
+  { n: 'Hailstorm',       dmg: 9,  rate: 4,  mag: 120, res: 120, rel: 160, spd: 1140, spr: .065, life: 80, pel: 1, kick: 2,  len: 64, spin: 32, heavy: 1 },
+  { n: 'Skipjack',        dmg: 36, rate: 32, mag: 8,  res: 32,  rel: 100, spd: 630, spr: .01,  life: 188, pel: 1, kick: 6,  len: 50, bounce: 5, r: 9 },
+  { n: 'Hornet Rack',     dmg: 19, rate: 12,  mag: 16, res: 48,  rel: 115, spd: 470,  spr: .22,  life: 174, pel: 1, kick: 3,  len: 52, homing: 5.2, r: 5 },
 ];
 const THROWS = [
-  { n: 'Frag grenade',   dmg: 105, boom: 170, fuse: 120, spd: 880 },
-  { n: 'Proximity mine', dmg: 110, boom: 160, spd: 520, arm: 48, sense: 92 },
-  { n: 'Fire flask',     dmg: 24,  boom: 60,  spd: 840 },
+  { n: 'Frag grenade',   dmg: 105, boom: 170, fuse: 150, spd: 700 },
+  { n: 'Proximity mine', dmg: 110, boom: 160, spd: 430, arm: 48, sense: 92 },
+  { n: 'Fire flask',     dmg: 24,  boom: 60,  spd: 670 },
 ];
 const CHASSIS = ['Pip', 'Brack', 'Tansy', 'Corvin', 'Gourd', 'Vesper'];
 
@@ -377,15 +377,15 @@ function stepPilot(p, b, aim, m, cb) {
   p.cr = (b & B.DOWN) && p.og ? 1 : 0;
 
   // run
-  let max = p.cr ? 140 : 320; if (w.heavy) max *= p.spin > 4 ? .6 : .85;
+  let max = p.cr ? 105 : 225; if (w.heavy) max *= p.spin > 4 ? .6 : .85;
   if (p.dash > 0) p.dash--;
   else {
     if (dir) {
-      const acc = p.og ? (slick ? 1300 : 3600) : 1700;
+      const acc = p.og ? (slick ? 800 : 2000) : 950;
       if (dir * p.vx < max) p.vx = dir > 0 ? Math.min(max, p.vx + acc * DT) : Math.max(-max, p.vx - acc * DT);
       else p.vx *= p.og ? .93 : .985;
     } else p.vx *= p.og ? (slick ? .978 : .8) : .975;
-    p.vy = Math.min(p.vy + 1500 * DT, 900);
+    p.vy = Math.min(p.vy + 960 * DT, 600);
   }
   // jump, thrusters, then wings
   let jumped = 0; p.glide = 0;
@@ -394,16 +394,16 @@ function stepPilot(p, b, aim, m, cb) {
   if (p.boost > 0) { p.boost--; p.fuel = 100; }
   if (!(b & B.UP)) p.jl = 0;
   if (b & B.UP) {
-    if (p.og && edge & B.UP) { p.vy = -430; jumped = 1; if (cb && cb.sfx) cb.sfx('jump'); }
+    if (p.og && edge & B.UP) { p.vy = -335; jumped = 1; if (cb && cb.sfx) cb.sfx('jump'); }
     else if (p.fuel > 0 && !p.jl) {
-      p.vy = Math.max(p.vy - 3300 * DT, Math.min(p.vy, -440)); p.fuel -= 42 * DT; p.jd = 20; jumped = 1;
+      p.vy = Math.max(p.vy - 2050 * DT, Math.min(p.vy, -290)); p.fuel -= 32 * DT; p.jd = 20; jumped = 1;
       if (p.fuel <= 0) { p.fuel = 0; p.jl = 1; }
-    } else if (!p.og && p.vy > 0) { p.glide = 1; if (p.vy > 135) p.vy -= Math.min(p.vy - 135, 3600 * DT); }
+    } else if (!p.og && p.vy > 0) { p.glide = 1; if (p.vy > 95) p.vy -= Math.min(p.vy - 95, 2300 * DT); }
   }
-  if (!p.jd) p.fuel = Math.min(100, p.fuel + (p.og ? 62 : p.glide ? 0 : 16) * DT);
+  if (!p.jd) p.fuel = Math.min(100, p.fuel + (p.og ? 50 : p.glide ? 0 : 16) * DT);
   if (edge & B.DASH && !p.dcd && p.fuel >= 25) {
     const up = b & B.UP ? -1 : b & B.DOWN && !p.og ? 1 : 0, dx = dir || (up ? 0 : (Math.cos(aim) >= 0 ? 1 : -1)), l = Math.hypot(dx, up) || 1;
-    p.vx = dx / l * 860; p.vy = up / l * 700; p.dash = 9; p.dcd = 45; p.fuel -= 25; p.jd = 20; jumped = 1;
+    p.vx = dx / l * 560; p.vy = up / l * 470; p.dash = 11; p.dcd = 60; p.fuel -= 25; p.jd = 20; jumped = 1;
     if (cb && cb.sfx) cb.sfx('dash');
   }
 
