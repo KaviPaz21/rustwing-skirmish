@@ -33,11 +33,13 @@
   <div id="vital">
     <div class="row" id="hp"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2h4v6h6v4h-6v6H8v-6H2V8h6z"/></svg><b>100</b><span class="bar"><i></i></span></div>
     <div class="row" id="ar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V4z"/></svg><b>50</b><span class="bar"><i></i></span></div>
-    <div id="meds"></div>
+    <div id="plates" aria-label="Armour plates"></div>
   </div>
-  <div id="arms"><div id="kit"></div><div id="ammo"><b></b><span></span></div><div id="wname"></div></div>
+  <div id="eye"><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M12 0C6.500 0 2 3.200 0 7c2 3.800 6.500 7 12 7s10-3.200 12-7c-2-3.800-6.500-7-12-7zm0 11.500A4.500 4.500 0 1112 2.500a4.500 4.500 0 010 9zM12 5a2 2 0 100 4 2 2 0 000-4z"/></svg><b></b><span><i></i></span></div>
+  <div id="arms"><div id="slots"></div><div id="kit"></div><div id="ammo"><b></b><span></span></div><div id="wname"></div></div>
   <div id="stam"><i></i></div>
 </div>
+<div id="white" hidden></div>
 <div id="scope" hidden><svg viewBox="-500 -500 1000 1000" aria-hidden="true"></svg></div>
 <div id="bino" hidden><svg viewBox="-800 -450 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><p id="range"></p></div>
 <div id="dead" hidden><h2></h2><p></p></div>
@@ -56,6 +58,7 @@
         <fieldset><legend>Enemies</legend><div class="seg" id="diff"></div></fieldset>
         <fieldset id="botf"><legend>Computer soldiers <output id="botn"></output></legend><input type="range" id="bots" min="0" max="11" aria-label="Computer soldiers"></fieldset>
       </div>
+      <button type="button" id="loadout" data-open="kitbox"><span>Weapons</span><b></b></button>
       <label class="name">Your name <input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Player"></label>
       <div class="go"><button class="main" id="solo" type="submit">Play alone</button><button id="host" type="button">Open a room</button></div>
     </form>
@@ -68,10 +71,11 @@
 
 <section id="wait" hidden><div><h2></h2><p>Loading the map</p><span class="bar"><i></i></span><button data-act="menu">Back to menu</button></div></section>
 <section id="brief" hidden><div class="col"><h2></h2><p class="lead"></p><ol></ol><div id="invite" hidden><p>Give your friends this code, or send them the link.</p><div><strong></strong><button data-act="copy">Copy link</button></div></div><button class="main" data-act="deploy">Start</button><div class="keys"></div></div></section>
-<section id="pause" hidden><div class="col"><h2>Paused</h2><p class="lead"></p><button class="main" data-act="resume">Back to the game</button><button data-act="copy" class="only-room">Copy room link</button><button data-act="team" class="only-team">Change team</button><button data-open="controls">Controls</button><button data-open="settings">Settings</button><button data-act="menu">Leave the match</button></div></section>
+<section id="pause" hidden><div class="col"><h2>Paused</h2><p class="lead"></p><button class="main" data-act="resume">Back to the game</button><button data-act="copy" class="only-room">Copy room link</button><button data-act="team" class="only-team">Change team</button><button data-open="kitbox">Weapons</button><button data-open="controls">Controls</button><button data-open="settings">Settings</button><button data-act="menu">Leave the match</button></div></section>
 <section id="end" hidden><div class="col"><h2></h2><p class="lead"></p><dl></dl><button class="main" data-act="again">Play again</button><button data-act="menu">Back to menu</button></div></section>
 <dialog id="controls"><h2>Controls</h2><div class="seg" id="preset"></div><p class="hint" id="presethint"></p><table></table><button data-act="close">Done</button></dialog>
 <dialog id="settings"><h2>Settings</h2><div id="opts"></div><button data-act="close">Done</button></dialog>
+<dialog id="kitbox"><h2>Weapons</h2><div id="kits"></div><button class="main" data-act="close">Done</button></dialog>
 <dialog id="credits"><h2>Credits</h2><div id="credtext"></div><button data-act="close">Done</button></dialog>
 <noscript>This game needs JavaScript.</noscript>
 <script type="module" src="lib/main.js"></script>
