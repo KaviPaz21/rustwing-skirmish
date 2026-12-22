@@ -21,7 +21,7 @@ export class PeerHost {
       if (to === this.id || this.id === undefined) { this.q.push(m); return; } const l = this.links.get(to); if (!l) return;
       const d = l.c.dataChannel; if (!d || d.readyState !== 'open') return; if (d.bufferedAmount > MAXQ) return l.drop(); l.c.send(JSON.stringify(m));
     });
-    this.id = this.room.add(this.hello.name, this.hello.team).id; this.cb.hi({ id: this.id, code }); this.room.roster(); this.room.step(); this.room.snapshot(); this.flush(); this.last = performance.now(); this.acc = 0;
+    this.id = this.room.add(this.hello.name, this.hello.team, this.hello.kit).id; this.cb.hi({ id: this.id, code }); this.room.roster(); this.room.step(); this.room.snapshot(); this.flush(); this.last = performance.now(); this.acc = 0;
     this.beat = setInterval(() => this.check(), 3000);
     // a hidden or covered tab stops drawing, so a worker keeps the match going for everyone else
     const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' })); this.clock = new Worker(u); this.clock.onmessage = () => { if (performance.now() - this.last > (document.hidden ? 0 : 60)) this.pump(); }; URL.revokeObjectURL(u);
@@ -36,7 +36,7 @@ export class PeerHost {
       let m; try { m = JSON.parse(d); } catch (e) { return; } if (!m || typeof m !== 'object' || !this.room || this.done) return; l.heard = now;
       if (!pid) {
         if (m.t !== 'join') return; if (this.room.humans() >= 12) return no('That room is full.'); clearTimeout(late); const next = this.room.nextId; this.links.set(next, l); pid = next; c.send(JSON.stringify({ t: 'hi', id: next, code: this.code }));
-        if (!this.room.add(typeof m.name === 'string' ? m.name : 'Player', m.team)) { this.links.delete(next); pid = 0; return no('That room is full.'); } this.flush(); return;
+        if (!this.room.add(typeof m.name === 'string' ? m.name : 'Player', m.team, m.kit)) { this.links.delete(next); pid = 0; return no('That room is full.'); } this.flush(); return;
       }
       if (m.t === 'po') { if (m.v === l.pv && l.pt) { const p = this.room.players.get(pid); if (p) p.ping = Math.min(999, Math.round(now - l.pt)); l.pt = 0; } return; }
       if (m.t === 'in') l.plays = true; this.room.recv(pid, m); this.flush();

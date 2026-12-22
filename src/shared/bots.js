@@ -1,20 +1,20 @@
 // Computer soldiers: they walk a beat, notice you by sight and sound, call out, chase, shoot in bursts and go looking when they lose you.
 import { B, WEAPONS, WID, WKEYS, eye } from './player.js';
 const wrap = a => { while (a > Math.PI) a -= 6.28318; while (a < -Math.PI) a += 6.28318; return a; };
-export const SKILL = [{ react: 46, err: .062, turn: .075, dmg: .34, range: 58 }, { react: 30, err: .042, turn: .1, dmg: .5, range: 70 }, { react: 17, err: .026, turn: .14, dmg: .75, range: 85 }];
+export const SKILL = [{ react: 66, err: .085, turn: .06, dmg: .24, range: 44, guns: 2 }, { react: 44, err: .06, turn: .08, dmg: .34, range: 58, guns: 3 }, { react: 24, err: .034, turn: .12, dmg: .58, range: 78, guns: 6 }];
 
 export class Brain {
-  constructor(room, p, job = {}) { this.r = room; this.p = p; this.job = job; this.mode = 'calm'; this.see = 0; this.tgt = 0; this.last = null; this.path = null; this.pi = 0; this.wait = 0; this.k = Math.floor(Math.random() * 60); this.lost = 999; this.fight = 0; this.burst = 0; this.gap = 0; this.sd = 1; this.st = 0; this.ey = 0; this.ep = 0; this.wp = 0; this.stuck = 0; this.nade = room.o.mode === 'mission' ? (Math.random() < .35 ? 1 : 0) : 1; this.look = p.yaw; this.duck = 0; this.want = 0; this.vis = false; }
+  constructor(room, p, job = {}) { this.r = room; this.p = p; this.job = job; this.mode = 'calm'; this.see = 0; this.tgt = 0; this.last = null; this.path = null; this.pi = 0; this.wait = 0; this.k = Math.floor(Math.random() * 60); this.lost = 999; this.fight = 0; this.burst = 0; this.gap = 0; this.sd = 1; this.st = 0; this.ey = 0; this.ep = 0; this.wp = 0; this.stuck = 0; this.nade = room.o.mode === 'mission' ? (Math.random() < .35 ? 1 : 0) : 1; this.look = p.yaw; this.duck = 0; this.want = 0; this.vis = false; this.blind = 0; this.eyes = 0; }
   rnd(a, b) { return a + Math.random() * (b - a); }
   goto(x, z) { if (this.want && Math.hypot(this.want[0] - x, this.want[1] - z) < 2 && this.path) return; this.want = [x, z]; this.r.ask(this); }
   hear(x, y, z, loud) { if (this.mode === 'fight' && this.vis) return; const d = Math.hypot(x - this.p.x, z - this.p.z), e = Math.min(9, d * .12); const l = { x: x + this.rnd(-e, e), y, z: z + this.rnd(-e, e) }; if (this.mode === 'calm') { this.mode = 'alert'; this.alert = 0; this.wait = loud ? 12 : 45; } if (this.mode === 'alert') { this.last = l; this.alert = 0; if (!this.job.post || loud > 1) this.goto(l.x, l.z); this.look = Math.atan2(this.p.x - x, this.p.z - z); } }
   spot(t) { const p = this.p; if (this.mode !== 'fight') { this.fight = 0; this.r.ev({ e: 'spot', id: p.id }); this.gap = this.r.skill.react * this.rnd(.7, 1.4); this.ey = this.rnd(-1, 1) * 3; this.ep = this.rnd(-1, 1) * 2; } this.mode = 'fight'; this.tgt = t.id; this.last = { x: t.x, y: t.y, z: t.z }; this.lost = 0; for (const o of this.r.players.values()) if (o.brain && o !== p && o.alive && o.team === p.team && o.team && o.brain.mode !== 'fight' && Math.hypot(o.x - p.x, o.z - p.z) < 32) o.brain.hear(t.x, t.y, t.z, 2); }
   sense() {
-    const p = this.p, r = this.r, R = r.skill.range * (this.mode === 'calm' ? .72 : 1), ex = p.x, ey = eye(p), ez = p.z; let best = null, bs = 0; this.vis = false;
+    const p = this.p, r = this.r, R = r.skill.range * (this.mode === 'calm' ? .72 : 1), ex = p.x, ey = eye(p), ez = p.z; let best = null, bs = 0; this.vis = false; if (this.blind > 0) return;
     for (const t of r.players.values()) {
-      if (!t.alive || t === p || (p.team && t.team === p.team) || t.safe > 0) continue; const dx = t.x - ex, dz = t.z - ez, d = Math.hypot(dx, dz, t.y - p.y); if (d > R) continue; const a = Math.abs(wrap(Math.atan2(-dx, -dz) - p.yaw)); if (a > (this.mode === 'calm' ? 1.05 : 1.6) && d > 2.2) continue;
-      const te = eye(t); if (!r.world.sees(ex, ey, ez, t.x, te - .12, t.z) && !r.world.sees(ex, ey, ez, t.x, t.y + .7, t.z)) continue;
-      const mv = Math.hypot(t.vx, t.vz), v = (1.25 - d / R) * (1 - .5 * t.cr) * (.65 + Math.min(1, mv / 5) * .6) * (a < .5 ? 1.3 : .8) * (this.mode === 'calm' ? 1 : 2.6) * (d < 8 ? 3 : 1); if (v > bs) { bs = v; best = t; }
+      if (!t.alive || t === p || (p.team && t.team === p.team) || t.safe > 0) continue; const dx = t.x - ex, dz = t.z - ez, d = Math.hypot(dx, dz, t.y - p.y); const hid = t.bot ? 0 : t.hid || 0, near = t.pn > .5 ? 2.2 : 3.2, reach = d < near ? R : this.mode === 'fight' && this.tgt === t.id && hid < .8 ? R * (1 - hid * .35) : R * (1 - hid * .93); if (d > reach) continue; const a = Math.abs(wrap(Math.atan2(-dx, -dz) - p.yaw)); if (a > (this.mode === 'calm' ? 1.05 : 1.6) && d > 2.2) continue;
+      const te = eye(t); if (!r.world.sees(ex, ey, ez, t.x, te - .12, t.z) && !r.world.sees(ex, ey, ez, t.x, t.y + .7, t.z)) continue; if (d > near && r.veiled(ex, ey, ez, t.x, te - .1, t.z)) continue;
+      const mv = Math.hypot(t.vx, t.vz), v = (1.25 - d / R) * (1 - (t.bot ? .5 * t.cr : hid * .8)) * (.65 + Math.min(1, mv / 5) * .6) * (a < .5 ? 1.3 : .8) * (this.mode === 'calm' ? 1 : 2.6) * (d < 8 ? 3 : 1); if (v > bs) { bs = v; best = t; this.eyes = t.id; }
     }
     if (best) { this.see += bs * .16; if (this.see >= 1 || this.mode === 'fight') { this.see = 1; this.spot(best); this.vis = true; } else if (this.see > .35 && this.mode === 'calm') this.look = Math.atan2(p.x - best.x, p.z - best.z), this.wait = 40; } else this.see = Math.max(0, this.see - .03);
   }
@@ -24,18 +24,18 @@ export class Brain {
   }
   toward(a) { const d = wrap(a - this.p.yaw); let b = 0; if (Math.abs(d) < 1.18) b |= B.F; if (Math.abs(d) > 1.96) b |= B.B; if (d > .39 && d < 2.75) b |= B.L; if (d < -.39 && d > -2.75) b |= B.R; return b; }
   think() {
-    const p = this.p, r = this.r, S = r.skill, W = WEAPONS[p.wep], ws = p.ws[p.wep]; this.k++; if (this.k % 7 === 0) this.sense(); let b = 0, yaw = this.look, pit = 0, w = -1, turn = S.turn * .55; this.lost++;
+    const p = this.p, r = this.r, S = r.skill, W = WEAPONS[p.wep], ws = p.ws[p.wep]; this.k++; if (this.blind > 0) { this.blind--; this.vis = false; this.lost = Math.max(this.lost, 46); this.gap = 20; return this.out(B.CROUCH, p.yaw + Math.sin(this.k * .13) * .3, -.3, -1, .05); } if (this.k % 7 === 0) this.sense(); let b = 0, yaw = this.look, pit = 0, w = -1, turn = S.turn * .55; this.lost++;
     if (this.mode === 'fight') {
       const t = r.players.get(this.tgt); if (!t || !t.alive) { this.mode = 'alert'; this.alert = 0; this.last = null; this.tgt = 0; this.path = null; this.want = 0; return this.out(0, yaw, 0, -1, turn); }
-      this.fight++; turn = S.turn; const T = this.lost < 45 ? t : this.last, dx = T.x - p.x, dz = T.z - p.z, d = Math.hypot(dx, dz); if (this.lost < 45) this.last = { x: t.x, y: t.y, z: t.z };
+      this.fight++; turn = S.turn; const T = this.lost < 20 ? t : this.last, dx = T.x - p.x, dz = T.z - p.z, d = Math.hypot(dx, dz); if (this.lost < 20) this.last = { x: t.x, y: t.y, z: t.z };
       if (this.lost > 45 && this.lost % 20 === 0 && Math.random() < .5 && this.nade && this.lost < 260 && d > 9 && d < 27 && r.time - (r.lastNade || 0) > 200) { this.nade--; r.lastNade = r.time; r.toss(p, this.last, 'grenade'); this.gap = 50; }
-      if (this.lost > 420) { this.mode = 'alert'; this.alert = 0; this.path = null; this.want = 0; }
+      if (this.lost > (t.hid > .5 ? 200 : 360)) { this.mode = 'alert'; this.alert = 0; this.path = null; this.want = 0; }
       this.ey *= .975; this.ep *= .975; if (this.k % 22 === 0) { const e = 1 + Math.hypot(t.vx, t.vz) * .16; this.ey += this.rnd(-1, 1) * e; this.ep += this.rnd(-1, 1) * .7 * e; }
-      yaw = Math.atan2(-dx, -dz) + this.ey * S.err * (d < 6 ? 1.6 : 1); pit = Math.atan2(T.y + 1.12 - .45 * (t.cr || 0) - eye(p), d) + this.ep * S.err * .6; this.look = yaw;
+      yaw = Math.atan2(-dx, -dz) + this.ey * S.err * (d < 6 ? 1.6 : 1); pit = Math.atan2(T.y + 1.12 - .45 * (t.cr || 0) - .45 * (t.pn || 0) - eye(p), d) + this.ep * S.err * .6; this.look = yaw;
       if (--this.st < 0) { this.st = this.rnd(35, 110); this.sd = Math.random() < .5 ? -1 : Math.random() < .3 ? 0 : 1; this.duck = Math.random() < (this.job.post ? .5 : .28) && d > 9 ? 1 : 0; }
       if (this.vis || this.lost < 20) { const far = W.pel ? 11 : W.cls === 3 ? 22 : W.scope ? 95 : 42; if (!this.job.post) { if (d > far) { if (this.k % 40 === 0) this.goto(t.x, t.z); b |= this.follow(d > far * 1.6 && !W.scope); } else { if (this.sd && !this.duck) b |= this.sd > 0 ? B.R : B.L; if (d < 5) b |= B.B; this.path = null; this.want = 0; } }
         if (this.duck) b |= B.CROUCH; else if (d > 14) b |= B.AIM; if (W.scope) b |= B.AIM;
-        if (this.gap > 0) this.gap--; else if (Math.abs(wrap(yaw - p.yaw)) < .13 && this.vis && ws && ws.m > 0) { if (W.semi) { b |= this.k % 3 ? B.FIRE : 0; if (p.cd === W.rate - 1 || p.cd > W.rate - 3) this.gap = W.scope ? this.rnd(50, 110) : this.rnd(6, 22); } else { b |= B.FIRE; if (++this.burst > this.max) { this.burst = 0; this.max = W.rate * this.rnd(2.5, d < 12 ? 13 : 7); this.gap = this.rnd(14, 48) * (d > 30 ? 1.5 : 1); } } }
+        if (this.gap > 0) this.gap--; else if (Math.abs(wrap(yaw - p.yaw)) < .13 && this.vis && ws && ws.m > 0 && r.turnTo(this, t)) { if (W.semi) { b |= this.k % 3 ? B.FIRE : 0; if (p.cd === W.rate - 1 || p.cd > W.rate - 3) this.gap = W.scope ? this.rnd(50, 110) : this.rnd(6, 22); } else { b |= B.FIRE; if (++this.burst > this.max) { this.burst = 0; this.max = W.rate * this.rnd(2.5, d < 12 ? 13 : 7); this.gap = this.rnd(14, 48) * (d > 30 ? 1.5 : 1); } } }
       } else if (!this.job.post || this.lost > 260) { if (this.k % 30 === 0) this.goto(this.last.x, this.last.z); const f = this.follow(d > 14); b |= f; if (f && d > 6) { yaw = this.mx; pit = 0; } if (d < 3 && this.lost > 60) { this.mode = 'alert'; this.alert = 0; } }
     } else if (this.mode === 'alert') {
       this.alert++; if (this.wait > 0) this.wait--; else { const f = this.follow(this.last && this.alert < 200 && Math.hypot(this.last.x - p.x, this.last.z - p.z) > 20); b |= f; if (f) this.look = yaw = this.mx; else if (this.job.post && !this.last) { b |= this.home(); } else { this.wait = this.rnd(50, 130); this.look = p.yaw + this.rnd(-2, 2); yaw = this.look; if (!this.job.post || this.alert > 500) { const c = this.last || p; this.goto(c.x + this.rnd(-14, 14), c.z + this.rnd(-14, 14)); } } }
@@ -51,4 +51,4 @@ export class Brain {
   out(b, yaw, pit, w, turn) { const p = this.p, dy = wrap(yaw - p.yaw), dp = pit - p.pitch, lim = turn * (this.mode === 'fight' ? 1 : .5); return { s: ++p.seq, b: b | (this.slow ? B.WALK : 0), y: p.yaw + Math.max(-lim, Math.min(lim, dy * .22)), p: p.pitch + Math.max(-.06, Math.min(.06, dp * .22)), w }; }
 }
 Brain.prototype.max = 30;
-export const botGun = (rnd = Math.random()) => rnd < .5 ? 'ak' : rnd < .72 ? 'smg' : rnd < .86 ? 'shotgun' : 'm4';
+export const botGun = (rnd = Math.random()) => rnd < .46 ? 'ak' : rnd < .7 ? 'smg' : rnd < .82 ? 'shotgun' : rnd < .95 ? 'm4' : 'lever';

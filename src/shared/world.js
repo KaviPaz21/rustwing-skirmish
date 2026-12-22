@@ -18,6 +18,11 @@ export class World {
     const ex = Math.abs(c.c) * b.hx + Math.abs(c.s) * b.hz, ez = Math.abs(c.s) * b.hx + Math.abs(c.c) * b.hz; this.cols.push(c);
     for (let i = Math.floor((b.x - ex) / CELL); i <= Math.floor((b.x + ex) / CELL); i++) for (let j = Math.floor((b.z - ez) / CELL); j <= Math.floor((b.z + ez) / CELL); j++) { const k = i * 4096 + j; let g = this.grid.get(k); if (!g) this.grid.set(k, g = []); g.push(c); } return c;
   }
+  // thick bushes: nothing solid, but good to hide in
+  bushes() { if (this.bg) return this.bg; const g = this.bg = new Map(); for (const b of this.map.bushes || []) for (let i = Math.floor((b.x - b.r) / CELL); i <= Math.floor((b.x + b.r) / CELL); i++) for (let j = Math.floor((b.z - b.r) / CELL); j <= Math.floor((b.z + b.r) / CELL); j++) { const k = i * 4096 + j; (g.get(k) || g.set(k, []).get(k)).push(b); } return g; }
+  bushAt(x, z) { const g = this.bushes().get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)); if (g) for (const b of g) if (Math.hypot(b.x - x, b.z - z) < b.r * .92) return b; return null; }
+  leafy(ax, ay, az, bx, by, bz) { const g = this.bushes(), dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dz), n = Math.ceil(l / .8); if (l < 1.5) return false; for (let i = 1; i < n; i++) { const t = i / n, x = ax + dx * t, z = az + dz * t, L = g.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)); if (L) for (const b of L) if (Math.hypot(b.x - x, b.z - z) < b.r * .8 && ay + dy * t < b.y + b.h * .85) return true; } return false; }
+  grassy(x, z) { const m = this.map; return !!m.grass && m.grass > .5 && m.road(x, z) < .05 && !m.inside(x, z) && this.slope(x, z)[2] < .8 && (this.ground(x, z, this.terrain(x, z) + .3), this.gm === 'dirt'); }
   terrain(x, z) {
     const n = this.n; x += this.o; z += this.o; x = x < 0 ? 0 : x > n - 1.001 ? n - 1.001 : x; z = z < 0 ? 0 : z > n - 1.001 ? n - 1.001 : z;
     const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * n + i, h = this.h; const b = h[k + 1], c = h[k + n];

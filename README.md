@@ -15,7 +15,7 @@ It is an original game. The control layout and the pace come from classic tactic
 
 ## Controls
 
-"IGI classic" is the first choice: arrow keys to move, right mouse for the next weapon, right Ctrl to crouch, right Shift to use, Enter to reload, Space for binoculars, C for the map computer, Backspace to aim. W A S D works too. "Modern" is a second layout. Both are listed in the game under Controls.
+The first choice is the key layout of Call of Duty: Warzone on a PC: W A S D, right mouse to aim, Shift to sprint, C to crouch or slide, left Ctrl to lie down, V for the knife, Q for smoke or flash, E for the grenade, G for an armour plate, X for binoculars, M for the map. Mouse sensitivity uses the same scale too. "IGI classic" is a second layout: arrow keys, right mouse for the next weapon, right Ctrl to crouch, Enter to reload. Both are listed in the game under Controls.
 
 ## Run it on your computer
 
@@ -39,7 +39,7 @@ Build with `npm run build`, then put everything in `public/` on the `gh-pages` b
 - Soldiers: Microsoft Rocketbox avatars, © 2020 Microsoft, MIT licence, uniforms repainted
 - Soldier movement: Universal Animation Library by Quaternius, CC0
 - Trees, rocks, props, pistol, sniper rifle, knife, grenade, textures and skies: Poly Haven, CC0
-- Rifles, submachine gun, shotgun, off-road vehicle and sounds: OpenGameArt contributors, CC0
+- The other weapons, off-road vehicle and sounds: OpenGameArt contributors, CC0
 - three.js, PeerJS and meshoptimizer (MIT), n8ao (CC0), Barlow (SIL Open Font License)
 
 The full texts are in `public/licences.txt`. The first version of this repository was a 2D game; it is still in the git history and on the `2d-version` branch.
