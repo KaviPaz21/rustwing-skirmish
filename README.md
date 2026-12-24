@@ -8,6 +8,9 @@ It is an original game. The control layout and the pace come from classic tactic
 ## The campaign
 
 - Fifteen missions in five chapters, each with its own place, briefing, opening and closing scene, objectives, side goals and intelligence files
+- Soldiers that fight as a group: one keeps you busy from behind cover while another goes round, they duck under fire, call to each other, limp and fall back
+- Houses, shops, offices and flats you can walk into, furnished with scanned objects
+- Steps, breath, the weight of the weapon and landings carry your view, and you can climb over walls, cars and crates
 - Guards that patrol, look, listen, search, call for help and run for the alarm; cameras; bodies that get found; clerks and scientists who must not be hurt
 - Three difficulty levels, checkpoints, up to three stars for each mission, and an intelligence database that fills up as you find files
 - Progress is saved in the browser you play in
@@ -49,11 +52,11 @@ Build with `npm run build`, then put everything in `public/` on the `gh-pages` b
 ## Credits
 
 - Soldiers: Microsoft Rocketbox avatars, © 2020 Microsoft, MIT licence, uniforms repainted
-- Soldier movement: Universal Animation Library by Quaternius, CC0
-- Trees, rocks, props, pistol, sniper rifle, knife, grenade, textures and skies: Poly Haven, CC0
+- Soldier movement: motion capture of the Microsoft Rocketbox library, MIT licence, and the Universal Animation Library by Quaternius, CC0
+- Furniture, tools, household things, trees, rocks, props, pistol, sniper rifle, knife, grenade, textures and skies: Poly Haven, CC0
 - Gunshots, reloads and gun actions: The Free Firearm Sound Library by Ben Jaszczak and contributors, CC0
 - The other weapons, off-road vehicle and other sounds: OpenGameArt contributors, CC0
-- Voices: made with the Kokoro speech model, Apache 2.0
+- Voices and soldiers' calls: made with the Kokoro speech model, Apache 2.0
 - Campaign music, room sounds, level scenery and vehicles: made for this game
 - three.js, PeerJS and meshoptimizer (MIT), Barlow (SIL Open Font License)
 

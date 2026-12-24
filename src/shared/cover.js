@@ -1,0 +1,17 @@
+// Where a soldier can hide from somebody: spots next to something solid, low enough to rise over or with a corner to step out from.
+const D8 = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+export class Cover {
+  constructor(w, nav) { this.w = w; this.nav = nav; this.c = new Int32Array(nav.n * nav.n).fill(-1); this.taken = new Map(); }
+  // which of eight directions are shut at chest height when crouched (low byte) and at head height when standing (high byte)
+  probe(k) { let v = this.c[k]; if (v >= 0) return v; v = 0; const [x, z] = this.nav.pos(k), y = this.nav.y[k], w = this.w; for (let i = 0; i < 8; i++) { const [a, b] = D8[i], h = w.ray(x, y + .72, z, a, 0, b, 1.25, true); if (h && !h.c?.pass && (h.c || h.ny < .5)) { v |= 1 << i; if (w.ray(x, y + 1.5, z, a, 0, b, 1.25, true)) v |= 256 << i; } } return this.c[k] = v; }
+  claim(b, k) { this.free(b); this.taken.set(k, b); b.spot8 = k; }
+  free(b) { if (b.spot8 !== undefined) { if (this.taken.get(b.spot8) === b) this.taken.delete(b.spot8); b.spot8 = undefined; } }
+  // b: who is looking, T: what to hide from, o: { x, z, r } search round here, pref: distance to keep, side: prefer going round to this side (-1, 1), far: get away
+  find(b, T, o = {}) {
+    const N = this.nav, n = N.n, p = b.p, cx = o.x ?? p.x, cz = o.z ?? p.z, r = o.r || 13, pref = o.pref ?? 16, L = [], base = Math.atan2(p.z - T.z, p.x - T.x), i0 = Math.floor(cx + N.o), j0 = Math.floor(cz + N.o);
+    for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (di * di + dj * dj > r * r) continue; const i = i0 + di, j = j0 + dj; if (i < 11 || j < 11 || i >= n - 11 || j >= n - 11) continue; const k = j * n + i; if (!N.ok[k] || Math.abs(N.y[k] - p.y) > 3.2) continue; if (N.ok[k] === 2 && !(N.wall[k] || N.wall[k - 1] & 1 || N.wall[k - n] & 2 || !N.ok[k + 1] || !N.ok[k - 1] || !N.ok[k + n] || !N.ok[k - n])) continue; const own = this.taken.get(k); if (own && own !== b || b.bad?.has(k)) continue;
+      const x = i - N.o + .5, z = j - N.o + .5, tx = T.x - x, tz = T.z - z, dt = Math.hypot(tx, tz); if (dt < (o.min ?? 5)) continue; const v = this.probe(k), d = Math.round(Math.atan2(tz, tx) / (Math.PI / 4)) & 7; if (!(v >> d & 1)) continue; const go = Math.hypot(x - p.x, z - p.z); let s = -go * .55 - Math.abs(dt - pref) * (o.far ? .1 : .4) + (v >> (d + 8) & 1 ? 0 : 2.2); if (o.far) s += dt * .7; if (o.side) { let a = Math.atan2(z - T.z, x - T.x) - base; a = Math.atan2(Math.sin(a), Math.cos(a)) * o.side; s += Math.max(-1, Math.min(1.5, a)) * 9; } for (const q of this.taken.values()) if (q !== b && Math.abs(q.p.x - x) + Math.abs(q.p.z - z) < 2.6) s -= 5; L.push([s + Math.random() * 1.5, k, x, z, v >> (d + 8) & 1]); }
+    L.sort((a, c) => c[0] - a[0]); const w = this.w, ty = T.y + 1.5; for (let i = 0; i < Math.min(9, L.length); i++) { const [, k, x, z, high] = L[i], y = N.y[k]; if (w.sees(T.x, ty, T.z, x, y + .85, z)) continue; if (!high && w.sees(x, y + 1.6, z, T.x, T.y + 1.2, T.z)) return { k, x, y, z, px: x, pz: z, up: 1 }; const dx = T.x - x, dz = T.z - z, l = Math.hypot(dx, dz); for (const s of Math.random() < .5 ? [1, -1] : [-1, 1]) for (const m of [.8, 1.25]) { const X = x - dz / l * s * m, Z = z + dx / l * s * m, c = N.cell(X, Z); if (c < 0 || !N.ok[c] || Math.abs(N.y[c] - y) > .5) continue; if (w.sees(X, y + 1.55, Z, T.x, T.y + 1.2, T.z)) return { k, x, y, z, px: X, pz: Z, up: 0 }; } if (o.far) return { k, x, y, z, px: x, pz: z, up: 1, blind: 1 }; }
+    return null;
+  }
+}

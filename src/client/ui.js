@@ -29,7 +29,7 @@ export class UI {
   died(e) { this.diedAt = performance.now(); this.bi = false; this.toggleMap(false); $('#dead h2').textContent = 'You are down'; this.by = e.by && e.bn ? `${e.bn} got you${e.h ? ' with a headshot' : ''}` : e.w === 'fall' ? 'That was too far to fall' : ''; show(this.el.dead, e.w !== 'switch'); }
   got(k) { this.say_(GOT[k] || (WEAPONS[k] ? WEAPONS[k].n + ' picked up' : '')); }
   say_(t, ms = 2200) { const n = this.el.note; n.textContent = t; n.style.opacity = 1; clearTimeout(this.nt); this.nt = setTimeout(() => n.style.opacity = 0, ms); }
-  mark(n) { const m = this.el.mark; m.className = n === 2 ? 'kill' : n === 1 ? 'head' : ''; this.hitT = n === 2 ? .5 : .25; audio.play('hitmetal2', { v: n === 2 ? .3 : .16, r: n === 2 ? 1.2 : 2 }); }
+  mark(n) { const m = this.el.mark; m.className = n === 2 ? 'kill' : n === 1 ? 'head' : ''; this.hitT = n === 2 ? .5 : .25; audio.play(n === 2 ? 'hitkill' : n ? 'hithead' : 'hit', { v: n === 2 ? .8 : .5, vary: .08 }); }
   bump() { this.bumpV = Math.min(14, this.bumpV + 4); }
   dir(a) { const i = document.createElement('i'); this.el.dirs.append(i); this.hits = (this.hits || []).filter(h => h.t > 0); this.hits.push({ i, a, t: 1.4 }); }
   feed(e, me) { if (e.w === 'switch') return; const d = document.createElement('div'), w = WNAME[e.w] || WEAPONS[e.w]?.n || ''; d.innerHTML = `${e.bn && e.by !== e.id ? `<b class="${e.by === me ? 'me' : ''}">${esc(e.bn)}</b><span>${esc(w)}${e.h ? ', headshot' : ''}</span>` : `<span>${esc(w)}</span>`}<b class="${e.id === me ? 'me' : ''}">${esc(e.n)}</b>`; this.el.feed.append(d); while (this.el.feed.children.length > 5) this.el.feed.firstChild.remove(); setTimeout(() => d.remove(), 6500); }

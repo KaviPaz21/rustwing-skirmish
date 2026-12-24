@@ -29,9 +29,6 @@ def mix(d, *p):
     return o
 def boom(f0, f1, d):
     t = np.arange(int(d * R)) / R; return (np.sin(2 * np.pi * (f1 * t + (f0 - f1) * (1 - np.exp(-t * 26)) / 26)) * np.exp(-t * 5 / d) * np.minimum(1, t * 700))[:, None]
-# the blast is far louder than a file can hold; a soft limit keeps the weight of it and lets the echo be heard, as a camera at the range would
-def punch(x, k):
-    x = band(x, 32); x = np.tanh(x / np.abs(x).max() * k); w = np.ones(1323) / 1323; e = np.sqrt(np.convolve((x ** 2).mean(1), w, 'same')) + 1e-6; return x * np.clip((e / e.max()) ** -.42, 1, 5)[:, None]
 def loud(x): e = np.sort(np.convolve((x ** 2).mean(1), np.ones(2205) / 2205, 'same')); return 20 * np.log10(np.sqrt(e[-2205:].mean()) + 1e-9)
 # near takes (file, seconds), takes heard from down the range, takes from far away, length, drive, chest thump (Hz, Hz, s, level), action of the gun after the shot, speed
 SHOTS = {
@@ -49,16 +46,39 @@ SHOTS = {
  'shotgun': ([('O_21P.wav', t) for t in (.43, 3.465)], [('O_17P.wav', .69), ('O_17P.wav', 3.705)], 'O_17P.wav', 2.2, 3.6, (125, 38, .3, 1.), None, .95),
  'sawn': ([('H_21P.wav', t) for t in (.46, 3.075)], [('H_16P.wav', .605), ('H_16P.wav', 4.115)], 'H_16P.wav', 2.3, 4., (115, 32, .36, 1.2), None, .84),
 }
+# The library's microphones sat beside the barrel, where the action rings at 1 to 2 kHz and the blast has no floor under it: on its own that is somebody tapping iron.
+# So every moment of a recording is pulled towards the balance a blast has a few metres away, wide at the crack, low and full in the body, dull in the echo, and what the microphone missed is put back under it.
+EDGE = np.geomspace(45, 16000, 27); MID = np.sqrt(EDGE[1:] * EDGE[:-1]); BAL = [(0, [(45, -5), (90, 0), (400, 0), (1500, -3), (4000, -8), (9000, -15), (16000, -26)]), (.05, [(45, -4), (90, 1), (260, 1), (700, -5), (1800, -13), (5000, -24), (16000, -44)]), (.3, [(45, -14), (110, -3), (320, 0), (800, -6), (1800, -15), (5000, -32), (16000, -60)]), (9, [(45, -18), (110, -5), (320, 0), (800, -8), (1800, -20), (5000, -40), (16000, -70)])]
+def shape(x, dark=0., k=.85):
+    N, H = 1024, 256; w = np.hanning(N + 1)[:N]; q = np.fft.rfftfreq(N, 1 / R); n = (len(x) + N) // H + 1; P = np.pad(x, ((N, 2 * N), (0, 0))); o = np.zeros_like(P); T0 = [np.interp(np.log(MID), np.log([f for f, _ in c]), [g for _, g in c]) - dark * np.maximum(0, np.log2(MID / 400)) for _, c in BAL]; ts = [t for t, _ in BAL]; B = np.clip(np.digitize(q, EDGE) - 1, 0, 25)
+    for i in range(n):
+        X = np.fft.rfft(P[i * H:i * H + N] * w[:, None], axis=0); e = np.array([(np.abs(X[B == b]) ** 2).mean() if (B == b).any() else 0 for b in range(26)]); e = np.interp(np.arange(26), np.flatnonzero(e), e[e > 0]) if (e > 0).any() else e + 1e-20
+        t = max(0, (i * H - N / 2) / R); j = max(m for m, v in enumerate(ts) if v <= t); f = min(1, (t - ts[j]) / (ts[min(j + 1, len(ts) - 1)] - ts[j] + 1e-9)); g = T0[j] * (1 - f) + T0[min(j + 1, len(ts) - 1)] * f; have = 10 * np.log10(e + 1e-20); d = (g - g.max()) - (have - have.max()); d -= (d * 10 ** (have / 10)).sum() / (10 ** (have / 10)).sum(); d = np.clip(d * k, -34, 20); d = np.convolve(np.pad(d, 1, 'edge'), [.25, .5, .25], 'valid')
+        o[i * H:i * H + N] += np.fft.irfft(X * (10 ** (np.interp(np.log(np.maximum(q, 45)), np.log(MID), d) / 20))[:, None], N, axis=0) * w[:, None]
+    return o[N:N + len(x)] / 1.5
+def env(x, w=.02): k = int(w * R); return np.sqrt(np.maximum(1e-12, np.convolve((x ** 2).mean(1), np.ones(k) / k, 'same')))[:, None]
+# the shove of air: rough low noise and a falling tone, bent so small speakers still carry it
+def body(f0, f1, d, seed):
+    g = np.random.default_rng(seed); u = T(d * 5); n = band(g.normal(size=(len(u), 2)), 95, 330, 2); n /= np.abs(n).max(); m = band(g.normal(size=(len(u), 2)), 260, 900, 2); m /= np.abs(m).max(); lo = boom(f0 * 1.15, f1 * 1.25, d * 1.3); lo = np.pad(lo, ((0, max(0, len(u) - len(lo))), (0, 0)))[:len(u)]
+    x = n * np.exp(-u * 2.3 / d) * 1.15 + m * np.exp(-u * 2.9 / d) * .7 + lo * .42; return np.tanh(x * np.minimum(1, u * 900) * 2.2)
+# hills answering: the shot again and again, later, wider and duller
+def valley(x, d, seed, g=.5):
+    r = np.random.default_rng(seed); o = np.zeros((int(d * R), 2)); m = band(x[:int(.35 * R)].mean(1, keepdims=True), 90, 1100, 1); m /= np.abs(m).max()
+    for i in range(26):
+        t = .055 + 1.25 * (i / 26) ** 1.25 * d / 2.2 + r.uniform(0, .03); k = int(t * R); y = m * np.exp(-t * 2.3) * r.uniform(.35, 1) * g; p = r.uniform(.15, .85); n = min(len(y), len(o) - k)
+        if n > 0: o[k:k + n] += (y * [np.cos(p * 1.57), np.sin(p * 1.57)])[:n]
+    return o
+def level(x, top=.97, k=1.): x = band(x, 34); x = np.tanh(x / np.abs(x).max() * k) / np.tanh(k); return x * top
+T = lambda d: (np.arange(int(d * R)) / R)[:, None]
 def shots():
     for n, (near, mid, far, d, k, (f0, f1, td, tg), act, r) in SHOTS.items():
-        L = []
+        L = []; D = d + .5; seed = sum(map(ord, n))
         for i, (f, t) in enumerate(near):
-            x = punch(take(f, t, d, r), k); p = [(x, 1, 0), (boom(f0, f1, td), tg * .55, .001)]
-            if act: p.append((take(act[0], act[1], .22), .1, act[2]))
-            y = np.tanh(mix(d, *p) * .9); L.append(loud(y / np.abs(y).max())); write(f'{n}{i}', y, .97, .5, 128)
-        for i, (f, t) in enumerate(mid): write(f'{n}_m{i}', punch(take(f, t, d + .3, r, ch=1), k * .7), .95, .5, 80)
-        t0 = mid[0][1] if far == mid[0][0] else {'G_13.wav': 3., 'C_17.wav': .34, 'D_25.wav': .74}[far]
-        write(f'{n}_f', punch(band(take(far, t0, d + .8, r, ch=1), 0, 2300, 1), 1.8), .95, .9, 64); print(n, 'near loudness dB', [round(v, 1) for v in L])
+            x = take(f, t, d, r); x = shape(np.tanh(x * k)); x /= np.abs(x).max(); x = np.tanh(x * 1.6); b = body(f0, f1, td, seed + i); crack = band(take(f, t, .02, r), 1400, 9000, 1); crack *= np.exp(-np.arange(len(crack)) / R * 190)[:, None]; crack /= np.abs(crack).max()
+            y = mix(D, (x, .95, 0), (b, .36 + tg * .2, .0012), (crack, .6, 0), (valley(mix(.5, (x, 1, 0), (b, .7, 0)), D, seed + i), .5 + tg * .2, 0)); y = np.tanh(y * 1.15); e = env(y); y = y * np.clip((e / e.max()) ** -.2, 1, 2); L.append(loud(y / np.abs(y).max())); write(f'{n}{i}', level(y, .97, 1.4), .97, .6, 128)
+        for i, (f, t) in enumerate(mid): x = shape(np.tanh(take(f, t, d + .3, r) * k * .7), 1.5); x /= np.abs(x).max(); write(f'{n}_m{i}', level(mix(D + .2, (x, 1, 0), (band(body(f0, f1, td, seed + 9 + i), 0, 300), .4, .002), (valley(x, D + .2, seed + 5 + i), .75, 0)), 1, 1.6), .95, .6, 80)
+        t0 = mid[0][1] if far == mid[0][0] else {'G_13.wav': 3., 'C_17.wav': .34, 'D_25.wav': .74}[far]; x = shape(take(far, t0, d + .8, r), 4); x /= np.abs(x).max()
+        write(f'{n}_f', level(mix(d + 1.6, (band(x, 60, 1200, 1), 1, 0), (valley(x, d + 1.6, seed + 11, .8), .9, .05)), 1, 1.6), .95, .9, 64); print(n, 'near loudness dB', [round(v, 1) for v in L])
 # a reload is its real steps placed where the hands do them: (file, seconds, length, place in the reload, level, speed)
 RELOAD = {
  'pistol': (1.4, [('X_5.wav', 1.36, .22, .17, .7, 1), ('X_4.wav', .89, .25, .6, .9, 1), ('X_11.wav', .77, .25, .84, 1, 1)]),
@@ -80,24 +100,27 @@ def reloads():
     for i, t in enumerate((1.61, 4.21, 8.12)): write(f'cart{i}', take('I_0.wav', t, .45, 1, .02, 1), .9)
     write('cyc_shotgun', take('O_6.wav', 1.05, .5, 1.05, .01, 1), .95); write('cyc_lever', take('I_10.wav', .87, .55, 1.05, .01, 1), .95); write('cyc_sniper', take('M_14.wav', .62, .95, 1.22, .01, 1), .95)
     for n, f, t in (('dry_r', 'D_16.wav', .37), ('dry_p', 'X_18.wav', .58), ('dry_s', 'O_8.wav', .25), ('dry_v', 'V_5.wav', 1.54)): write(n, take(f, t, .16, 1, .004, 1), .85)
-noise = lambda d: rng.normal(size=(int(d * R), 1)); T = lambda d: (np.arange(int(d * R)) / R)[:, None]
+noise = lambda d: rng.normal(size=(int(d * R), 1))
 def small():
     clink = [rd(f'metal-impact-sounds/{f}.wav', 1) for f in ('clink2', 'clink3', 'clink1_0')]
     for i in range(4): # an empty case bouncing on a hard floor
         p = []; t = 0; g = 1.
         for j in range(5):
-            f = 3300 * rng.uniform(.85, 1.2); u = T(.12); ring = sum(np.sin(2 * np.pi * f * m * u + rng.uniform(0, 6)) * a * np.exp(-u * q) for m, a, q in ((1, .5, 60), (1.53, .4, 75), (2.27, .3, 100), (3.1, .2, 140))); p += [(ring, .5 * g, t), (pitch(clink[(i + j) % 3], 1.9 + .2 * rng.random())[:int(.1 * R)], .5 * g, t)]; t += (.15 if j == 0 else .09) * rng.uniform(.6, 1.25) * .8 ** j; g *= .55
+            f = 2300 * rng.uniform(.85, 1.2); u = T(.12); ring = sum(np.sin(2 * np.pi * f * m * u + rng.uniform(0, 6)) * a * np.exp(-u * q) for m, a, q in ((1, .5, 60), (1.53, .4, 75), (2.27, .3, 100), (3.1, .2, 140))); p += [(ring, .5 * g, t), (pitch(clink[(i + j) % 3], 1.9 + .2 * rng.random())[:int(.1 * R)], .5 * g, t)]; t += (.15 if j == 0 else .09) * rng.uniform(.6, 1.25) * .8 ** j; g *= .55
         write(f'brass{i}', band(mix(.6, *p), 1500), .8)
     for i in range(2): u = T(.09); write(f'hull{i}', mix(.35, *[(band(noise(.09), 700 + 200 * i, 2600) * np.exp(-u * 70) + .25 * np.sin(2 * np.pi * (820 + 90 * i) * u) * np.exp(-u * 90), g, t) for t, g in ((0, 1), (.13 + .02 * i, .5), (.21, .25))]), .8)
     for i in range(3): # a bullet passing close: the crack of the air closing, then the hiss of it leaving
         u = T(.5); w = .00028 + .00006 * i; n = np.where(u < w, 1 - 2 * u / w, 0); x = n * 1.4 + band(noise(.5), 1800) * np.exp(-u * 260) * .5 + band(noise(.5), 700, 5200) * np.exp(-u * 38) * .12 + np.roll(n, int((.011 + .006 * i) * R)) * .25 + band(noise(.5), 300, 1600) * np.exp(-u * 13) * .05 * np.minimum(1, u * 80); write(f'snap{i}', x, .95)
     for i in range(4): # a bullet glancing off and tumbling away
         d = .55 + .1 * i; u = T(d); f = (3400 - 350 * i) * np.exp(-u * (1.5 + .35 * i)) * (1 + .012 * np.sin(2 * np.pi * (34 + 9 * i) * u)); ph = 2 * np.pi * np.cumsum(f, 0) / R; a = np.exp(-u * 5.5) * np.minimum(1, u * 160) * (.65 + .35 * np.sin(2 * np.pi * (34 + 9 * i) * u + 1)); x = (np.sin(ph) + .35 * np.sin(2.02 * ph) + .2 * np.sin(2.97 * ph)) * a * .42 + band(noise(d), 1500, 7000) * np.exp(-u * 60) + band(noise(d), 2000, 4500) * a * .16; write(f'ric{i}', x, .85, .15)
+    u = T(.22); knock = lambda f, k: np.sin(2 * np.pi * (f * u + f * .012 * (1 - np.exp(-u * 60)))) * np.exp(-u * k) # what tells you a shot landed: a body blow, not a bell
+    write('hit', knock(150, 34) + band(noise(.22), 250, 1500) * np.exp(-u * 95) * 1.3, .9); write('hithead', knock(190, 30) + band(noise(.22), 700, 3200) * np.exp(-u * 120) * 1.5 + np.roll(band(noise(.22), 300, 1600) * np.exp(-u * 60), int(.03 * R)) * .7, .9); write('hitkill', knock(96, 20) * 1.4 + band(noise(.22), 160, 1100) * np.exp(-u * 42) * 1.3, .9)
     th = [rd(f'metal-impact-sounds/{f}.wav', 1) for f in ('thud2', 'thud3', 'bing1', 'clink1_0')]
     for i in range(3):
         u = T(.4); e = lambda k: np.exp(-u * k); grit = lambda n, lo, hi: sum(np.roll(band(noise(.4), lo, hi) * e(300), int(t * R)) * g for t, g in zip(rng.uniform(.02, .22, n), rng.uniform(.03, .16, n)))
         write(f'i_stone{i}', band(noise(.4), 900, 9000) * e(120) + band(noise(.4), 200, 900) * e(60) * .9 + grit(12, 1800, 9000), .9); write(f'i_dirt{i}', band(noise(.4), 60, 420) * e(34) * 1.6 + band(noise(.4), 500, 3000) * e(46) * .35 + grit(9, 700, 3500) * .7, .9)
         write(f'i_wood{i}', band(noise(.4), 300, 1800) * e(90) + sum(np.sin(2 * np.pi * f * (1 + .08 * i) * u) * a * e(k) for f, a, k in ((210, .8, 45), (430, .6, 60), (880, .35, 80))) + grit(5, 900, 5000), .9)
-        m = pitch(th[(i * 2) % 4], 1.15 + .2 * i)[:int(.4 * R)]; m = m / np.abs(m).max(); write(f'i_metal{i}', mix(.45, (m, .7, 0), (band(noise(.4), 2500) * e(160), .8, 0), (sum(np.sin(2 * np.pi * f * (1 + .11 * i) * u) * a * e(k) for f, a, k in ((1240, .4, 14), (2710, .3, 20), (4380, .2, 28))), .5, 0)), .9)
+        m = pitch(th[i % 2], .8 + .12 * i)[:int(.4 * R)]; m = m / np.abs(m).max(); write(f'i_metal{i}', mix(.45, (band(m, 90, 1800), .7, 0), (band(noise(.4), 1200, 6000) * e(170), .7, 0), (band(noise(.4), 120, 700) * e(48), 1.1, 0), (sum(np.sin(2 * np.pi * f * (1 + .13 * i) * u) * a * e(k) for f, a, k in ((310, .5, 26), (742, .3, 34), (1190, .12, 46))), .5, 0)), .9)
         write(f'i_flesh{i}', band(noise(.4), 80, 700) * e(42) * 1.5 + band(noise(.4), 900, 3800) * e(75) * .3, .9)
-if __name__ == '__main__': os.makedirs(OUT, exist_ok=True); shots(); reloads(); small()
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True); shots(); reloads(); small()

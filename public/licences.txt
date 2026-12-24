@@ -22,8 +22,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----
-Soldier movement: Universal Animation Library by Quaternius. CC0 1.0, public domain.
-Trees, rocks, props, some weapons, ground and wall textures, skies: Poly Haven (polyhaven.com). CC0 1.0.
+Soldier movement: motion capture of the Microsoft Rocketbox library (MIT License, text above), and the Universal Animation Library by Quaternius (CC0 1.0, public domain).
+Furniture, tools, household things, trees, rocks, props, some weapons, ground and wall textures, skies: Poly Haven (polyhaven.com). CC0 1.0.
 Rifles, submachine guns, shotguns, .45 pistol, revolver, .50 rifle, marksman scope, rocket launcher, frag, smoke and flash grenades, off-road vehicle, sound recordings: OpenGameArt.org contributors. CC0 1.0.
 
 ----
